@@ -149,3 +149,8 @@ flowchart LR
 로컬 개발용 예제입니다. 새 DB는 EnsureCreated로 초기화합니다. 기존 DB에는 시작할 때 누락된 USERS.ROLE, ISSUES.DELETED_AT 컬럼과 ISSUE_HISTORY 테이블 및 인덱스를 추가하므로 스키마 변경 권한이 필요합니다.
 운영 배포 전에는 EF 마이그레이션, HTTPS, 비밀 관리, 로그인 요청 제한을 구성하세요. Swagger는 Development에서만 활성화됩니다.
 .env와 실제 토큰을 Git에 올리지 마세요.
+
+## 담당자 검색
+
+로그인 후 POST /api/v1/users/assignees/search에 {"keyword":"검색어"}를 보냅니다. 이름은 부분 검색, 이메일은 전체 일치로 검색합니다. 관리자는 이메일 일부로도 검색할 수 있습니다. 2~254자를 입력하면 최대 10명을 반환하고 본인과 관리자 외에는 이메일을 일부 가립니다.
+GET /api/v1/issues?assignedToMe=true는 현재 사용자가 담당하는 이슈만 반환합니다.
