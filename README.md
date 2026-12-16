@@ -1,0 +1,126 @@
+# aspnetcore-issue-tracker-api
+
+업무와 버그, 기능 요청을 한 곳에서 관리하는 ASP.NET Core Controller 기반 REST API입니다.
+프런트엔드 없이 Swagger UI에서 가입부터 담당자 지정, 검색, 토큰 갱신까지 실습할 수 있습니다.
+
+[실행 방법](#실행) · [Swagger 테스트 순서](#swagger에서-검증하기)
+
+![Swagger UI에서 보는 인증, 이슈 관리, 내 정보 조회 API 10개](docs/images/swagger-ui.png)
+
+## 실행
+
+Docker Compose가 포함된 Docker Desktop을 실행한 뒤 저장소 루트에서 진행합니다.
+
+```powershell
+# 최초 1회만 실행합니다. .env에 서로 다른 무작위 키 두 개를 생성합니다.
+./init.ps1
+docker compose up -d --build
+```
+
+Linux 또는 macOS에서는 init.ps1 대신 아래 명령을 사용합니다.
+
+```sh
+(umask 077; set -C; printf 'DB_PASSWORD=%s\nJWT_KEY=%s\n' "$(openssl rand -base64 32)" "$(openssl rand -base64 32)" > .env)
+```
+
+[Swagger UI](http://localhost:5080/swagger/index.html) · [OpenAPI JSON](http://localhost:5080/swagger/v1/swagger.json)
+
+API는 로컬 루프백에만 바인딩합니다. 포트를 변경하려면 .env에 API_PORT를 지정합니다.
+`docker compose down`으로 중지해도 PostgreSQL 볼륨은 유지됩니다. 기존 볼륨을 사용하는 동안 DB_PASSWORD를 유지하세요.
+
+## Swagger에서 검증하기
+
+1. POST /api/v1/auth/register → Try it out → 아래 JSON을 넣고 Execute를 누릅니다. 성공하면 201과 사용자 ID가 반환됩니다.
+2. POST /api/v1/auth/login에 같은 email과 password만 보내세요.
+3. 응답의 data.accessToken 값만 Authorize에 입력합니다. Swagger가 Bearer 접두사를 추가합니다.
+4. GET /api/v1/users/me에서 내 ID와 이름을 확인합니다.
+5. POST /api/v1/issues에 두 번째 JSON을 보내고 data.id를 복사합니다. 담당자를 지정하려면 assigneeId에 가입한 사용자의 ID를 넣습니다.
+6. GET /api/v1/issues/{id}로 조회합니다. PUT에는 전체 본문을 넣고 status를 IN_PROGRESS로 변경합니다. DELETE 후 다시 조회하면 404입니다.
+
+**회원가입 예시** (테스트 전용)
+
+```json
+{"email":"dev@example.com","password":"Example123!","name":"민지"}
+```
+
+**이슈 등록 예시**
+
+```json
+{
+  "title": "Login 오류",
+  "description": "로그인 후 목록 화면이 열리지 않음",
+  "type": "BUG",
+  "status": "OPEN",
+  "priority": "HIGH",
+  "assigneeId": null
+}
+```
+
+| 필드 | 허용 값 |
+| --- | --- |
+| type | TASK, BUG, FEATURE |
+| status | OPEN, IN_PROGRESS, DONE |
+| priority | LOW, MEDIUM, HIGH |
+| sortBy | createdAt (기본), updatedAt, title, priority |
+| sortOrder | desc (기본), asc |
+
+```http
+GET /api/v1/issues?page=1&pageSize=20&keyword=login&status=OPEN&priority=HIGH&type=BUG&sortBy=createdAt&sortOrder=desc
+```
+
+작성자와 담당자가 조회할 수 있고 작성자만 수정·삭제합니다. 권한이 없는 개별 이슈는 404로 처리합니다.
+제목과 설명에서 대소문자를 구분하지 않고 검색합니다. page는 1부터, pageSize는 1~100이며 기본 크기는 20입니다.
+목록은 data.total, pageNumber, pageSize, items를 반환합니다. 같은 정렬 값은 ID로 순서를 결정합니다.
+
+## 인증과 응답
+
+- [JWT 인증 설정](src/Starter.Api/Extensions/AuthenticationExtensions.cs)에서 JWT 서명, 발급자, 대상, 만료를 확인한 뒤 sub를 사용자 ID로 사용합니다.
+- [인증 서비스](src/Starter.Api/Services/AuthService.cs)는 이메일을 정규화하고 비밀번호 길이를 10~128자로 제한합니다. 비밀번호는 Identity PasswordHasher로 해시한 값만 저장합니다.
+- 로그인 시 HS256 액세스 토큰(15분)과 32바이트 난수 갱신 토큰(7일)을 발급합니다. USERS에는 갱신 토큰의 SHA-256 해시와 만료 시각만 보관합니다.
+- POST /api/v1/auth/refresh에 `{"refreshToken":"로그인에서 받은 값"}`을 보냅니다. 성공 시 두 토큰을 모두 교체합니다. 동일 토큰을 재사용하면 401입니다. 새 accessToken으로 다시 Authorize하세요.
+- POST /api/v1/auth/logout에 같은 형식으로 최신 갱신 토큰을 보내면 갱신이 차단됩니다. 계정당 한 세션만 갱신할 수 있습니다. 재로그인과 로그아웃 후에도 기존 JWT는 만료까지 유효합니다.
+- 성공 응답은 `{"success":true,"data":...}`, 오류는 `{"success":false,"error":"...","traceId":"..."}`입니다. 입력 오류 400, 인증 실패 401, 미존재 404, 이메일 중복 409를 사용합니다.
+
+## 구조
+
+.NET 10 Web API 프로젝트와 테스트 프로젝트를 분리했습니다. 업무 규칙은 서비스에서 처리하고 EF Core의 AppDbContext를 직접 사용합니다.
+
+```mermaid
+flowchart LR
+    Client[Swagger / Client] --> Middleware[Serilog · 예외 처리 · JWT]
+    Middleware --> Controller
+    Controller -->|Request DTO| Service
+    Service --> Validator[FluentValidation]
+    Service --> AppDbContext --> PostgreSQL
+    Service -->|Response DTO| Controller
+    Controller -->|ApiResponse| Client
+```
+
+| 경로 | 역할 |
+| --- | --- |
+| [Program.cs](src/Starter.Api/Program.cs), [Extensions](src/Starter.Api/Extensions) | 앱 시작, DI, DB 연결, JWT 검증 및 Swagger 설정 |
+| [Controllers](src/Starter.Api/Controllers) | 인증, 내 정보, 이슈 HTTP 요청 처리 |
+| [DTOs](src/Starter.Api/DTOs), [Validators](src/Starter.Api/Validators) | 요청·응답 모델, 입력 검증 |
+| [Services](src/Starter.Api/Services) | 사용자 권한, 토큰 교체, 검색·정렬 및 CRUD |
+| [Data](src/Starter.Api/Data), [Entities](src/Starter.Api/Entities), [Enums](src/Starter.Api/Enums) | PostgreSQL 17 테이블 매핑과 데이터 모델 |
+| [Middlewares](src/Starter.Api/Middlewares), [Common](src/Starter.Api/Common) | 예외 처리, 공통 응답, 페이징 및 설정 |
+| [Tests](tests/Starter.Api.Tests) | xUnit 단위 테스트와 PostgreSQL 통합 테스트 |
+
+### 기능 추가 예시
+
+이슈 검색 조건을 추가할 때는 [IssueQueryRequest](src/Starter.Api/DTOs/Issues/IssueQueryRequest.cs)에 필드를 정의하고
+[Validator](src/Starter.Api/Validators/IssueQueryRequestValidator.cs)에 허용 범위를 작성합니다.
+[IssueService](src/Starter.Api/Services/IssueService.cs)의 사용자별 조회 범위 안에서 필터를 적용하고
+[통합 테스트](tests/Starter.Api.Tests/Integration/IssueApiTests.cs)에서 다른 사용자의 이슈가 섞이지 않는지 확인합니다.
+
+## 테스트와 CI
+
+.NET 10 SDK와 Docker가 있는 환경에서 `dotnet test`를 실행합니다. [ApiFactory](tests/Starter.Api.Tests/Fixtures/ApiFactory.cs)가 테스트 실행 중 DB를 공유하며, 각 시나리오는 고유한 계정을 생성합니다. 기본 통합 테스트는 Testcontainers로 PostgreSQL을 시작하고 종료합니다.
+별도 테스트 전용 PostgreSQL을 사용하는 경우에만 STARTER_TEST_DB에 연결 문자열을 지정합니다. 테스트는 데이터를 생성하므로 운영 DB를 사용하지 마세요.
+[GitHub Actions](.github/workflows/ci.yml)는 push와 PR마다 Release 빌드, 테스트, Docker 이미지 빌드를 수행합니다.
+
+## 운영 전 고려사항
+
+로컬 개발용 예제입니다. 새 DB는 EnsureCreated로 초기화하며 기존 스키마 변경은 자동 반영하지 않습니다.
+운영 배포 전에는 EF 마이그레이션, HTTPS, 비밀 관리, 로그인 요청 제한을 구성하세요. Swagger는 Development에서만 활성화됩니다.
+.env와 실제 토큰을 Git에 올리지 마세요.

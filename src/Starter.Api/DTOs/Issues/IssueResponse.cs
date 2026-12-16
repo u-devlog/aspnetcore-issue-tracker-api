@@ -1,0 +1,11 @@
+using Starter.Api.Entities;
+using Starter.Api.Enums;
+
+namespace Starter.Api.DTOs.Issues;
+
+public record IssueResponse(Guid Id, string Title, string? Description, IssueType Type,
+    IssueStatus Status, IssuePriority Priority, Guid CreatedBy, Guid? AssigneeId, DateTime CreatedAt, DateTime UpdatedAt)
+{
+    public static IssueResponse From(Issue row) => new(row.Id, row.Title, row.Description,
+        row.Type, row.Status, row.Priority, row.CreatedBy, row.AssigneeId, row.CreatedAt, row.UpdatedAt);
+}

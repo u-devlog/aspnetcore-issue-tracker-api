@@ -1,0 +1,9 @@
+bin/
+obj/
+*.db*
+.env*
+.vs/
+.idea/
+TestResults/
+*.user
+*.log

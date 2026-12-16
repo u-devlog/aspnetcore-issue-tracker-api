@@ -1,0 +1,9 @@
+**
+!src/
+!src/Starter.Api/
+!src/Starter.Api/**
+**/bin
+**/obj
+**/.env*
+**/*.user
+**/*.log
