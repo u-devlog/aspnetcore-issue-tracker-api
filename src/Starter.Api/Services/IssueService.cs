@@ -1,3 +1,4 @@
+using System.Text.Json;
 using FluentValidation;
 using Microsoft.EntityFrameworkCore;
 using Starter.Api.Common.Exceptions;
@@ -69,7 +70,7 @@ public sealed class IssueService(AppDbContext db, IValidator<CreateIssueRequest>
         row.AssigneeId = input.AssigneeId;
         row.UpdatedAt = DateTime.UtcNow;
         db.Issues.Add(row);
-        await db.SaveChangesAsync();
+        await SaveWithHistory(row, user, "CREATE", null);
         return IssueResponse.From(row);
     }
 
@@ -78,6 +79,7 @@ public sealed class IssueService(AppDbContext db, IValidator<CreateIssueRequest>
         update.ValidateAndThrow(input);
         await ValidateAssignee(input.AssigneeId);
         var row = await Editable(user, id);
+        var before = Snapshot(row);
         row.Title = input.Title.Trim();
         row.Description = input.Description;
         row.Type = input.Type;
@@ -85,7 +87,7 @@ public sealed class IssueService(AppDbContext db, IValidator<CreateIssueRequest>
         row.Priority = input.Priority;
         row.AssigneeId = input.AssigneeId;
         row.UpdatedAt = DateTime.UtcNow;
-        await db.SaveChangesAsync();
+        await SaveWithHistory(row, user, "UPDATE", before);
         return IssueResponse.From(row);
     }
 
@@ -97,7 +99,51 @@ public sealed class IssueService(AppDbContext db, IValidator<CreateIssueRequest>
 
     public async Task DeleteAsync(Guid user, Guid id)
     {
-        db.Issues.Remove(await Editable(user, id));
+        var row = await Editable(user, id);
+        var before = Snapshot(row);
+        row.DeletedAt = row.UpdatedAt = DateTime.UtcNow;
+        await SaveWithHistory(row, user, "DELETE", before);
+    }
+
+    public async Task<IssueResponse> RestoreAsync(Guid user, Guid id)
+    {
+        var row = await Accessible(user, write: true).IgnoreQueryFilters()
+            .SingleOrDefaultAsync(x => x.Id == id && x.DeletedAt != null)
+            ?? throw new NotFoundException();
+        var before = Snapshot(row);
+        row.DeletedAt = null;
+        row.UpdatedAt = DateTime.UtcNow;
+        await SaveWithHistory(row, user, "RESTORE", before);
+        return IssueResponse.From(row);
+    }
+
+    public async Task<PagedResponse<IssueHistory>> HistoryAsync(Guid user, Guid id, int page, int pageSize)
+    {
+        if (page is < 1 or > 1000000 || pageSize is < 1 or > 100)
+            throw new ValidationException("Invalid pagination.");
+        if (!await Accessible(user, write: true).IgnoreQueryFilters().AnyAsync(x => x.Id == id))
+            throw new NotFoundException();
+
+        var query = db.History.AsNoTracking().Where(x => x.IssueId == id);
+        var total = await query.CountAsync();
+        var items = await query.OrderByDescending(x => x.Id)
+            .Skip((page - 1) * pageSize).Take(pageSize).ToListAsync();
+        return new(total, page, pageSize, items);
+    }
+
+    private static JsonElement Snapshot(Issue row) => JsonSerializer.SerializeToElement(new
+    {
+        row.Title, row.Description, row.AssigneeId, row.DeletedAt,
+        type = row.Type.ToString(), status = row.Status.ToString(), priority = row.Priority.ToString()
+    }, JsonSerializerOptions.Web);
+
+    private async Task SaveWithHistory(Issue row, Guid user, string action, JsonElement? before)
+    {
+        db.History.Add(new IssueHistory
+        {
+            IssueId = row.Id, ChangedBy = user, ChangedAt = row.UpdatedAt,
+            Action = action, Before = before, After = Snapshot(row)
+        });
         await db.SaveChangesAsync();
     }
 }
