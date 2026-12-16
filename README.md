@@ -11,7 +11,7 @@
 
 - `GET /api/v1/issues/{id}/history?page=1&pageSize=20`은 최신순으로 변경자 ID, UTC 시각과 변경 전후 상태를 반환합니다. 페이지 크기는 1~100입니다.
 - `DELETE /api/v1/issues/{id}`는 삭제 시각을 기록합니다. 일반 목록, 상세 조회와 수정에서 삭제된 이슈를 제외합니다.
-- `POST /api/v1/issues/{id}/restore`로 삭제된 이슈를 복구합니다. 삭제 전 이슈 ID를 보관하세요.
+- `POST /api/v1/issues/{id}/restore`로 삭제된 이슈를 복구합니다. `GET /api/v1/issues?deletedOnly=true&sortBy=updatedAt`으로 작성자는 자신의 휴지통을, 관리자는 전체 휴지통을 조회합니다.
 - 이력 조회와 복구는 작성자와 관리자만 가능합니다. 담당자에게는 과거 내용이 공개되지 않습니다.
 - 이력은 기능 도입 이후부터 기록되며 삭제된 이슈의 내용도 DB에 남습니다.
 
