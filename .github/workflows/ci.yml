@@ -1,17 +1,91 @@
 name: CI
-on: [push, pull_request]
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
 permissions:
   contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
-      - run: dotnet restore
-      - run: dotnet build -c Release --no-restore
-      - run: dotnet test -c Release --no-build
-      - run: docker build -t starter:ci .
+      - name: Restore
+        id: restore
+        run: dotnet restore
+      - name: Build
+        id: build
+        run: dotnet build -c Release --no-restore
+      - name: Unit and PostgreSQL integration tests
+        id: tests
+        run: dotnet test -c Release --no-build --logger trx --collect:"XPlat Code Coverage" --results-directory TestResults
+      - name: Check test reports
+        id: reports
+        run: |
+          test -n "$(find TestResults -name '*.trx' -size +0c -print -quit)"
+          test -n "$(find TestResults -name coverage.cobertura.xml -size +0c -print -quit)"
+      - name: Upload test and coverage reports
+        id: upload
+        if: always() && steps.tests.outcome != 'skipped'
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: TestResults/
+          retention-days: 14
+          if-no-files-found: error
+      - name: Build and start API
+        id: compose
+        run: |
+          umask 077
+          printf 'DB_PASSWORD=%s\nJWT_KEY=%s\n' "$(openssl rand -hex 32)" "$(openssl rand -base64 32)" > .env
+          docker compose up -d --build --wait --wait-timeout 90
+      - name: Verify API
+        id: smoke
+        run: |
+          curl -fsS --retry 10 --retry-delay 2 --retry-all-errors --max-time 5 \
+            http://127.0.0.1:5080/swagger/v1/swagger.json | jq -e '.paths["/api/v1/issues"].get != null'
+          test "$(curl -sS -o /dev/null -w '%{http_code}' http://127.0.0.1:5080/api/v1/users/me)" = 401
+      - name: Clean up
+        id: cleanup
+        if: always() && steps.compose.outcome != 'skipped'
+        run: docker compose down -v --remove-orphans --rmi local
+      - name: Summarize checks
+        if: always()
+        run: |
+          cat >> "$GITHUB_STEP_SUMMARY" <<'EOF'
+          | Check | Result |
+          | --- | --- |
+          | restore | ${{ steps.restore.outcome }} |
+          | build | ${{ steps.build.outcome }} |
+          | tests | ${{ steps.tests.outcome }} |
+          | reports | ${{ steps.reports.outcome }} |
+          | upload | ${{ steps.upload.outcome }} |
+          | compose | ${{ steps.compose.outcome }} |
+          | smoke | ${{ steps.smoke.outcome }} |
+          | cleanup | ${{ steps.cleanup.outcome }} |
+          EOF
+          if [ -d TestResults ]; then
+            python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import pathlib, xml.etree.ElementTree as ET
+          for path in pathlib.Path('TestResults').rglob('*.trx'):
+              counts = ET.parse(path).find('.//{*}Counters')
+              if counts is not None:
+                  print(f"\nTests: {counts.get('total')} total, {counts.get('passed')} passed, {counts.get('failed')} failed")
+          for path in pathlib.Path('TestResults').rglob('coverage.cobertura.xml'):
+              rate = ET.parse(path).getroot().get('line-rate')
+              print(f"\nLine coverage: {float(rate):.1%}")
+          PY
+          fi
