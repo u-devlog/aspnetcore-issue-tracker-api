@@ -153,3 +153,8 @@ flowchart LR
 ## GitHub Actions
 
 main 대상 PR과 main 푸시에서 .NET 빌드, PostgreSQL 통합 테스트, Docker Compose API 응답을 검증합니다. Actions 실행 요약에서 단계별 결과와 줄 커버리지를 확인할 수 있습니다. test-results 아티팩트에 TRX와 Cobertura XML을 14일간 보관합니다.
+
+## 담당자 검색
+
+로그인 후 POST /api/v1/users/assignees/search에 {"keyword":"검색어"}를 보냅니다. 이름은 부분 검색, 이메일은 전체 일치로 검색합니다. 관리자는 이메일 일부로도 검색할 수 있습니다. 2~254자를 입력하면 최대 10명을 반환하고 본인과 관리자 외에는 이메일을 일부 가립니다.
+GET /api/v1/issues?assignedToMe=true는 현재 사용자가 담당하는 이슈만 반환합니다.

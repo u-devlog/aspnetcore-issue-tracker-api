@@ -22,11 +22,25 @@ public sealed class IssueService(AppDbContext db, IValidator<CreateIssueRequest>
         await Accessible(user, write: true).SingleOrDefaultAsync(x => x.Id == id)
             ?? throw new NotFoundException();
 
+    private async Task<List<IssueResponse>> ResponsesAsync(Guid viewer, List<Issue> rows)
+    {
+        var ids = rows.Where(r => r.AssigneeId.HasValue).Select(r => r.AssigneeId!.Value).Distinct().ToArray();
+        if (ids.Length == 0) return rows.Select(IssueResponse.From).ToList();
+
+        var admin = await db.Users.AnyAsync(u => u.Id == viewer && u.Role == UserRole.ADMIN);
+        var labels = await db.Users.AsNoTracking().Where(u => ids.Contains(u.Id))
+            .ToDictionaryAsync(u => u.Id, u => DTOs.Users.AssigneeResponse.From(u, viewer, admin));
+        return rows.Select(row => IssueResponse.From(row) with
+        {
+            Assignee = row.AssigneeId is Guid id ? labels.GetValueOrDefault(id) : null
+        }).ToList();
+    }
+
     public async Task<IssueResponse> GetAsync(Guid user, Guid id)
     {
         var row = await Accessible(user).AsNoTracking().SingleOrDefaultAsync(x => x.Id == id)
             ?? throw new NotFoundException();
-        return IssueResponse.From(row);
+        return (await ResponsesAsync(user, [row]))[0];
     }
 
     public async Task<PagedResponse<IssueResponse>> ListAsync(Guid user, IssueQueryRequest search)
@@ -36,6 +50,7 @@ public sealed class IssueService(AppDbContext db, IValidator<CreateIssueRequest>
             ? Accessible(user, write: true).IgnoreQueryFilters().Where(x => x.DeletedAt != null)
             : Accessible(user);
         query = query.AsNoTracking();
+        if (search.AssignedToMe) query = query.Where(x => x.AssigneeId == user);
         if (search.Status != null) query = query.Where(x => x.Status == search.Status);
         if (search.Type != null) query = query.Where(x => x.Type == search.Type);
         if (search.Priority != null) query = query.Where(x => x.Priority == search.Priority);
@@ -57,7 +72,7 @@ public sealed class IssueService(AppDbContext db, IValidator<CreateIssueRequest>
         };
         var items = await sorted.ThenBy(x => x.Id)
             .Skip((search.Page - 1) * search.PageSize).Take(search.PageSize).ToListAsync();
-        return new(total, search.Page, search.PageSize, items.Select(IssueResponse.From).ToList());
+        return new(total, search.Page, search.PageSize, await ResponsesAsync(user, items));
     }
 
     public async Task<IssueResponse> CreateAsync(Guid user, CreateIssueRequest input)
@@ -74,7 +89,7 @@ public sealed class IssueService(AppDbContext db, IValidator<CreateIssueRequest>
         row.UpdatedAt = DateTime.UtcNow;
         db.Issues.Add(row);
         await SaveWithHistory(row, user, "CREATE", null);
-        return IssueResponse.From(row);
+        return (await ResponsesAsync(user, [row]))[0];
     }
 
     public async Task<IssueResponse> UpdateAsync(Guid user, Guid id, UpdateIssueRequest input)
@@ -91,7 +106,7 @@ public sealed class IssueService(AppDbContext db, IValidator<CreateIssueRequest>
         row.AssigneeId = input.AssigneeId;
         row.UpdatedAt = DateTime.UtcNow;
         await SaveWithHistory(row, user, "UPDATE", before);
-        return IssueResponse.From(row);
+        return (await ResponsesAsync(user, [row]))[0];
     }
 
     private async Task ValidateAssignee(Guid? id)
@@ -117,7 +132,7 @@ public sealed class IssueService(AppDbContext db, IValidator<CreateIssueRequest>
         row.DeletedAt = null;
         row.UpdatedAt = DateTime.UtcNow;
         await SaveWithHistory(row, user, "RESTORE", before);
-        return IssueResponse.From(row);
+        return (await ResponsesAsync(user, [row]))[0];
     }
 
     public async Task<PagedResponse<IssueHistory>> HistoryAsync(Guid user, Guid id, int page, int pageSize)
