@@ -40,8 +40,16 @@ public class HistoryApiTests(ApiFactory factory)
         using var anonymous = factory.CreateClient();
         Assert.Equal(HttpStatusCode.Unauthorized, (await anonymous.GetAsync(history)).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await owner.GetAsync(history + "?pageSize=0")).StatusCode);
+        const string trash = path + "?deletedOnly=true";
+        var deleted = await ReadDataAsync(await owner.GetAsync(trash));
+        Assert.Equal(issue.GetProperty("id").GetGuid(), deleted.GetProperty("items")[0].GetProperty("id").GetGuid());
+        Assert.Equal(0, (await ReadDataAsync(await reader.GetAsync(trash))).GetProperty("total").GetInt32());
+        var all = await ReadDataAsync(await admin.GetAsync(trash));
+        Assert.Contains(all.GetProperty("items").EnumerateArray(),
+            item => item.GetProperty("id").GetGuid() == issue.GetProperty("id").GetGuid());
         await ReadDataAsync(await admin.GetAsync(history));
         var restored = await ReadDataAsync(await admin.PostAsync(restore, null));
+        Assert.Equal(0, (await ReadDataAsync(await owner.GetAsync(trash))).GetProperty("total").GetInt32());
         Assert.Equal("DONE", restored.GetProperty("status").GetString());
         await ReadDataAsync(await reader.GetAsync(url));
 

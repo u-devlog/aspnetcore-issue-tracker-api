@@ -32,7 +32,10 @@ public sealed class IssueService(AppDbContext db, IValidator<CreateIssueRequest>
     public async Task<PagedResponse<IssueResponse>> ListAsync(Guid user, IssueQueryRequest search)
     {
         queryRules.ValidateAndThrow(search);
-        var query = Accessible(user).AsNoTracking();
+        var query = search.DeletedOnly
+            ? Accessible(user, write: true).IgnoreQueryFilters().Where(x => x.DeletedAt != null)
+            : Accessible(user);
+        query = query.AsNoTracking();
         if (search.Status != null) query = query.Where(x => x.Status == search.Status);
         if (search.Type != null) query = query.Where(x => x.Type == search.Type);
         if (search.Priority != null) query = query.Where(x => x.Priority == search.Priority);
