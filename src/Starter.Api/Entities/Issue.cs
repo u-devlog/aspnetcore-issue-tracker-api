@@ -13,5 +13,6 @@ public sealed class Issue
     public IssueStatus Status { get; set; }
     public IssuePriority Priority { get; set; }
     public DateTime CreatedAt { get; init; } = DateTime.UtcNow;
+    public DateTime? DeletedAt { get; set; }
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
 }

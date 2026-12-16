@@ -7,6 +7,14 @@
 
 ![Swagger UI에서 보는 인증, 이슈 관리, 내 정보 조회 API 예시](docs/images/swagger-ui.png)
 
+## 이슈 변경 이력과 복구
+
+- `GET /api/v1/issues/{id}/history?page=1&pageSize=20`은 최신순으로 변경자 ID, UTC 시각과 변경 전후 상태를 반환합니다. 페이지 크기는 1~100입니다.
+- `DELETE /api/v1/issues/{id}`는 삭제 시각을 기록합니다. 일반 목록, 상세 조회와 수정에서 삭제된 이슈를 제외합니다.
+- `POST /api/v1/issues/{id}/restore`로 삭제된 이슈를 복구합니다. 삭제 전 이슈 ID를 보관하세요.
+- 이력 조회와 복구는 작성자와 관리자만 가능합니다. 담당자에게는 과거 내용이 공개되지 않습니다.
+- 이력은 기능 도입 이후부터 기록되며 삭제된 이슈의 내용도 DB에 남습니다.
+
 ## 사용자 권한
 
 신규 계정과 역할 컬럼이 없던 기존 계정은 기본적으로 USER입니다.
@@ -138,6 +146,6 @@ flowchart LR
 
 ## 운영 전 고려사항
 
-로컬 개발용 예제입니다. 새 DB는 EnsureCreated로 초기화합니다. 기존 DB에는 시작할 때 USERS.ROLE 컬럼이 없는 경우에만 추가하므로 테이블 변경 권한이 필요합니다.
+로컬 개발용 예제입니다. 새 DB는 EnsureCreated로 초기화합니다. 기존 DB에는 시작할 때 누락된 USERS.ROLE, ISSUES.DELETED_AT 컬럼과 ISSUE_HISTORY 테이블 및 인덱스를 추가하므로 스키마 변경 권한이 필요합니다.
 운영 배포 전에는 EF 마이그레이션, HTTPS, 비밀 관리, 로그인 요청 제한을 구성하세요. Swagger는 Development에서만 활성화됩니다.
 .env와 실제 토큰을 Git에 올리지 마세요.

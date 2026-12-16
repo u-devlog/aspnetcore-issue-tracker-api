@@ -9,6 +9,8 @@ public sealed class IssueConfiguration : IEntityTypeConfiguration<Issue>
     public void Configure(EntityTypeBuilder<Issue> builder)
     {
         builder.ToTable("ISSUES");
+        builder.HasQueryFilter(x => x.DeletedAt == null);
+        builder.Property(x => x.UpdatedAt).IsConcurrencyToken();
         builder.HasOne<User>().WithMany().HasForeignKey(x => x.CreatedBy);
         builder.HasOne<User>().WithMany().HasForeignKey(x => x.AssigneeId);
         builder.Property(x => x.Type).HasConversion<string>();

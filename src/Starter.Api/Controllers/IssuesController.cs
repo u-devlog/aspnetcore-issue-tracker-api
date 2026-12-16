@@ -29,6 +29,15 @@ public sealed class IssuesController(IIssueService service) : AuthenticatedContr
     public async Task<ApiResponse<IssueResponse>> Update(Guid id, UpdateIssueRequest request) =>
         new(await service.UpdateAsync(UserId, id, request));
 
+    [HttpGet("{id:guid}/history")]
+    public async Task<ApiResponse<PagedResponse<Entities.IssueHistory>>> History(
+        Guid id, [FromQuery] int page = 1, [FromQuery] int pageSize = 20) =>
+        new(await service.HistoryAsync(UserId, id, page, pageSize));
+
+    [HttpPost("{id:guid}/restore")]
+    public async Task<ApiResponse<IssueResponse>> Restore(Guid id) =>
+        new(await service.RestoreAsync(UserId, id));
+
     [HttpDelete("{id:guid}")]
     public async Task<ApiResponse<bool>> Delete(Guid id)
     {

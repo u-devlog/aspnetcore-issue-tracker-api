@@ -18,6 +18,7 @@ public sealed class ExceptionHandlingMiddleware(RequestDelegate next)
                 BadHttpRequestException b => (b.StatusCode, "Invalid request."),
                 UnauthorizedAccessException => (401, "Invalid credentials or token."),
                 NotFoundException => (404, "Resource not found."),
+                Microsoft.EntityFrameworkCore.DbUpdateConcurrencyException => (409, "Issue changed. Reload and retry."),
                 ConflictException => (409, "Email already registered."),
                 _ => (500, "Internal server error.")
             };
