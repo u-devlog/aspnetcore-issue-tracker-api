@@ -19,6 +19,15 @@ public class ApiFactory : IAsyncLifetime
 {
     public HttpClient CreateClient() => factory.CreateClient();
 
+    public async Task GrantAdminAsync(Guid id)
+    {
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var user = await db.Users.SingleAsync(x => x.Id == id);
+        user.Role = Enums.UserRole.ADMIN;
+        await db.SaveChangesAsync();
+    }
+
     public async Task ExpireRefreshTokenAsync(Guid userId)
     {
         using var scope = factory.Services.CreateScope();

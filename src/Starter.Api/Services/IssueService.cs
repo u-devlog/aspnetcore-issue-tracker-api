@@ -13,16 +13,17 @@ namespace Starter.Api.Services;
 public sealed class IssueService(AppDbContext db, IValidator<CreateIssueRequest> create,
     IValidator<UpdateIssueRequest> update, IValidator<IssueQueryRequest> queryRules) : IIssueService
 {
-    private IQueryable<Issue> Visible(Guid user) =>
-        db.Issues.Where(x => x.CreatedBy == user || x.AssigneeId == user);
+    private IQueryable<Issue> Accessible(Guid user, bool write = false) =>
+        db.Issues.Where(x => x.CreatedBy == user || (!write && x.AssigneeId == user)
+            || db.Users.Any(u => u.Id == user && u.Role == UserRole.ADMIN));
 
-    private async Task<Issue> Owned(Guid user, Guid id) =>
-        await db.Issues.SingleOrDefaultAsync(x => x.Id == id && x.CreatedBy == user)
+    private async Task<Issue> Editable(Guid user, Guid id) =>
+        await Accessible(user, write: true).SingleOrDefaultAsync(x => x.Id == id)
             ?? throw new NotFoundException();
 
     public async Task<IssueResponse> GetAsync(Guid user, Guid id)
     {
-        var row = await Visible(user).AsNoTracking().SingleOrDefaultAsync(x => x.Id == id)
+        var row = await Accessible(user).AsNoTracking().SingleOrDefaultAsync(x => x.Id == id)
             ?? throw new NotFoundException();
         return IssueResponse.From(row);
     }
@@ -30,7 +31,7 @@ public sealed class IssueService(AppDbContext db, IValidator<CreateIssueRequest>
     public async Task<PagedResponse<IssueResponse>> ListAsync(Guid user, IssueQueryRequest search)
     {
         queryRules.ValidateAndThrow(search);
-        var query = Visible(user).AsNoTracking();
+        var query = Accessible(user).AsNoTracking();
         if (search.Status != null) query = query.Where(x => x.Status == search.Status);
         if (search.Type != null) query = query.Where(x => x.Type == search.Type);
         if (search.Priority != null) query = query.Where(x => x.Priority == search.Priority);
@@ -76,7 +77,7 @@ public sealed class IssueService(AppDbContext db, IValidator<CreateIssueRequest>
     {
         update.ValidateAndThrow(input);
         await ValidateAssignee(input.AssigneeId);
-        var row = await Owned(user, id);
+        var row = await Editable(user, id);
         row.Title = input.Title.Trim();
         row.Description = input.Description;
         row.Type = input.Type;
@@ -96,7 +97,7 @@ public sealed class IssueService(AppDbContext db, IValidator<CreateIssueRequest>
 
     public async Task DeleteAsync(Guid user, Guid id)
     {
-        db.Issues.Remove(await Owned(user, id));
+        db.Issues.Remove(await Editable(user, id));
         await db.SaveChangesAsync();
     }
 }
