@@ -21,6 +21,10 @@ public sealed class UsersController(IUserService service) : AuthenticatedControl
         return new(true);
     }
 
+    [HttpPost("assignees/search")]
+    public async Task<ApiResponse<List<AssigneeResponse>>> Search(AssigneeSearchRequest request) =>
+        new(await service.SearchAsync(UserId, request.Keyword));
+
     [HttpGet("me")]
     public async Task<ApiResponse<UserResponse>> Me() =>
         new(await service.GetAsync(UserId));
