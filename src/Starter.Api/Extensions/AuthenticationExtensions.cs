@@ -1,3 +1,6 @@
+using Microsoft.EntityFrameworkCore;
+using Starter.Api.Data;
+using Starter.Api.Enums;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 using Starter.Api.Common.Settings;
@@ -24,6 +27,14 @@ public static class AuthenticationExtensions
                 ValidAlgorithms = [SecurityAlgorithms.HmacSha256]
             };
         });
-        services.AddAuthorization();
+        services.AddAuthorization(options => options.AddPolicy("AdminOnly", policy =>
+            policy.RequireAuthenticatedUser().RequireAssertion(async context =>
+            {
+                if (context.Resource is not HttpContext http ||
+                    !Guid.TryParse(context.User.FindFirst("sub")?.Value, out var id)) return false;
+
+                var db = http.RequestServices.GetRequiredService<AppDbContext>();
+                return await db.Users.AnyAsync(x => x.Id == id && x.Role == UserRole.ADMIN);
+            })));
     }
 }

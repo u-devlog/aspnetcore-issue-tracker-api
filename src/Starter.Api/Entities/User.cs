@@ -1,3 +1,5 @@
+using Starter.Api.Enums;
+
 namespace Starter.Api.Entities;
 
 public sealed class User
@@ -7,6 +9,7 @@ public sealed class User
     public string PasswordHash { get; set; } = "";
     public required string Name { get; init; }
     public DateTime CreatedAt { get; init; } = DateTime.UtcNow;
+    public UserRole Role { get; set; } = UserRole.USER;
     public string? RefreshHash { get; set; }
     public DateTime? RefreshExpires { get; set; }
 }

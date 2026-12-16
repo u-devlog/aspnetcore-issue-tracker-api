@@ -11,6 +11,11 @@ public static class DatabaseExtensions
     public static async Task InitializeDatabaseAsync(this WebApplication app)
     {
         await using var scope = app.Services.CreateAsyncScope();
-        await scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.EnsureCreatedAsync();
+        var database = scope.ServiceProvider.GetRequiredService<AppDbContext>().Database;
+        await database.EnsureCreatedAsync();
+        // EnsureCreated does not upgrade existing PostgreSQL tables.
+        await database.ExecuteSqlRawAsync("""
+            ALTER TABLE "USERS" ADD COLUMN IF NOT EXISTS "ROLE" text NOT NULL DEFAULT 'USER'
+            """);
     }
 }

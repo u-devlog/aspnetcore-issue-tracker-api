@@ -5,7 +5,24 @@
 
 [실행 방법](#실행) · [Swagger 테스트 순서](#swagger에서-검증하기)
 
-![Swagger UI에서 보는 인증, 이슈 관리, 내 정보 조회 API 10개](docs/images/swagger-ui.png)
+![Swagger UI에서 보는 인증, 이슈 관리, 내 정보 조회 API 예시](docs/images/swagger-ui.png)
+
+## 사용자 권한
+
+신규 계정과 역할 컬럼이 없던 기존 계정은 기본적으로 USER입니다.
+작성자는 자신의 이슈를 조회·수정·삭제하고 담당자는 조회할 수 있습니다.
+ADMIN은 모든 이슈를 조회·수정·삭제하고 다른 사용자의 역할을 변경할 수 있습니다.
+자기 역할은 변경할 수 없습니다. 권한은 다음 요청부터 기존 JWT에도 반영됩니다.
+
+최초 관리자는 회원가입 후 `GET /api/v1/users/me`에서 ID를 확인합니다.
+DB 운영자가 본인 확인을 마친 계정의 UUID로 아래 값을 교체해 PostgreSQL에서 한 번 실행합니다.
+
+```sql
+UPDATE "USERS" SET "ROLE" = 'ADMIN' WHERE "ID" = '<확인한 UUID>' RETURNING "ID", "ROLE";
+```
+
+이후 관리자는 `PUT /api/v1/users/{id}/role`에 `{"role":"ADMIN"}` 또는 `{"role":"USER"}`를 보냅니다.
+현재 역할은 `GET /api/v1/users/me`의 `data.role`에서 확인합니다.
 
 ## 실행
 
@@ -68,7 +85,7 @@ API는 로컬 루프백에만 바인딩합니다. 포트를 변경하려면 .env
 GET /api/v1/issues?page=1&pageSize=20&keyword=login&status=OPEN&priority=HIGH&type=BUG&sortBy=createdAt&sortOrder=desc
 ```
 
-작성자와 담당자가 조회할 수 있고 작성자만 수정·삭제합니다. 권한이 없는 개별 이슈는 404로 처리합니다.
+작성자와 관리자는 조회·수정·삭제할 수 있고 담당자는 조회할 수 있습니다. 권한이 없는 개별 이슈는 404로 처리합니다.
 제목과 설명에서 대소문자를 구분하지 않고 검색합니다. page는 1부터, pageSize는 1~100이며 기본 크기는 20입니다.
 목록은 data.total, pageNumber, pageSize, items를 반환합니다. 같은 정렬 값은 ID로 순서를 결정합니다.
 
@@ -121,6 +138,6 @@ flowchart LR
 
 ## 운영 전 고려사항
 
-로컬 개발용 예제입니다. 새 DB는 EnsureCreated로 초기화하며 기존 스키마 변경은 자동 반영하지 않습니다.
+로컬 개발용 예제입니다. 새 DB는 EnsureCreated로 초기화합니다. 기존 DB에는 시작할 때 USERS.ROLE 컬럼이 없는 경우에만 추가하므로 테이블 변경 권한이 필요합니다.
 운영 배포 전에는 EF 마이그레이션, HTTPS, 비밀 관리, 로그인 요청 제한을 구성하세요. Swagger는 Development에서만 활성화됩니다.
 .env와 실제 토큰을 Git에 올리지 마세요.

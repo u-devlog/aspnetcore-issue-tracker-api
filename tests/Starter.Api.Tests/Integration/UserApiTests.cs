@@ -17,6 +17,6 @@ public class UserApiTests(ApiFactory factory)
         Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/api/v1/users/me")).StatusCode);
         await Login(client, "user@example.com");
         var me = await ReadDataAsync(await client.GetAsync("/api/v1/users/me"));
-        Assert.Equal(new[] { "createdAt", "email", "id", "name" }, me.EnumerateObject().Select(x => x.Name).Order());
+        Assert.Equal(new[] { "createdAt", "email", "id", "name", "role" }, me.EnumerateObject().Select(x => x.Name).Order());
     }
 }
