@@ -149,3 +149,7 @@ flowchart LR
 로컬 개발용 예제입니다. 새 DB는 EnsureCreated로 초기화합니다. 기존 DB에는 시작할 때 누락된 USERS.ROLE, ISSUES.DELETED_AT 컬럼과 ISSUE_HISTORY 테이블 및 인덱스를 추가하므로 스키마 변경 권한이 필요합니다.
 운영 배포 전에는 EF 마이그레이션, HTTPS, 비밀 관리, 로그인 요청 제한을 구성하세요. Swagger는 Development에서만 활성화됩니다.
 .env와 실제 토큰을 Git에 올리지 마세요.
+
+## GitHub Actions
+
+main 대상 PR과 main 푸시에서 .NET 빌드, PostgreSQL 통합 테스트, Docker Compose API 응답을 검증합니다. Actions 실행 요약에서 단계별 결과와 줄 커버리지를 확인할 수 있습니다. test-results 아티팩트에 TRX와 Cobertura XML을 14일간 보관합니다.
