@@ -1,3 +1,6 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Starter.Api.Data;
 using System.Net;
 using System.Net.Http.Json;
 using System.Security.Cryptography;
@@ -15,6 +18,15 @@ public class DatabaseCollection : ICollectionFixture<ApiFactory> { }
 public class ApiFactory : IAsyncLifetime
 {
     public HttpClient CreateClient() => factory.CreateClient();
+
+    public async Task ExpireRefreshTokenAsync(Guid userId)
+    {
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var count = await db.Users.Where(u => u.Id == userId)
+            .ExecuteUpdateAsync(s => s.SetProperty(u => u.RefreshExpires, DateTime.UtcNow.AddMinutes(-1)));
+        Assert.Equal(1, count);
+    }
 
     private PostgreSqlContainer? db;
     private WebApplicationFactory<Program> factory = null!;
