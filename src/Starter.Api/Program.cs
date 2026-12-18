@@ -9,6 +9,7 @@ builder.Host.UseSerilog((_, log) => log.MinimumLevel.Warning()
     .WriteTo.Console());
 builder.Services.AddDatabase(builder.Configuration);
 builder.Services.AddApplicationServices();
+builder.Services.AddSingleton<Starter.Api.Services.IssueListCache>();
 builder.Services.AddJwtAuthentication(builder.Configuration);
 builder.Services.AddApiDocumentation();
 

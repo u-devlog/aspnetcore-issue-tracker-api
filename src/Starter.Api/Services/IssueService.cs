@@ -12,7 +12,8 @@ using Starter.Api.Services.Interfaces;
 namespace Starter.Api.Services;
 
 public sealed class IssueService(AppDbContext db, IValidator<CreateIssueRequest> create,
-    IValidator<UpdateIssueRequest> update, IValidator<IssueQueryRequest> queryRules) : IIssueService
+    IValidator<UpdateIssueRequest> update, IValidator<IssueQueryRequest> queryRules,
+    IssueListCache? cache = null) : IIssueService
 {
     private IQueryable<Issue> Accessible(Guid user, bool write = false) =>
         db.Issues.Where(x => x.CreatedBy == user || (!write && x.AssigneeId == user)
@@ -46,6 +47,12 @@ public sealed class IssueService(AppDbContext db, IValidator<CreateIssueRequest>
     public async Task<PagedResponse<IssueResponse>> ListAsync(Guid user, IssueQueryRequest search)
     {
         queryRules.ValidateAndThrow(search);
+        if (cache is null || search.DeletedOnly) return await LoadAsync(user, search);
+        return await cache.GetAsync(db, user, search, () => LoadAsync(user, search));
+    }
+
+    private async Task<PagedResponse<IssueResponse>> LoadAsync(Guid user, IssueQueryRequest search)
+    {
         var query = search.DeletedOnly
             ? Accessible(user, write: true).IgnoreQueryFilters().Where(x => x.DeletedAt != null)
             : Accessible(user);

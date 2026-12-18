@@ -50,7 +50,8 @@ public class ApiFactory : IAsyncLifetime
             connection = db.GetConnectionString();
         }
         factory = new WebApplicationFactory<Program>().WithWebHostBuilder(b =>
-            b.UseSetting("ConnectionStrings:Db", connection)
+            b.UseSetting("ConnectionStrings:Redis", Environment.GetEnvironmentVariable("STARTER_TEST_REDIS") ?? "")
+             .UseSetting("ConnectionStrings:Db", connection)
              .UseSetting("Jwt:Key", Convert.ToBase64String(RandomNumberGenerator.GetBytes(32))));
     }
 

@@ -16,6 +16,14 @@ jobs:
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    services:
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379/tcp
+        options: >-
+          --health-cmd "redis-cli ping" --health-interval 3s
+          --health-timeout 2s --health-retries 10
     steps:
       - uses: actions/checkout@v4
         with:
@@ -31,6 +39,8 @@ jobs:
         run: dotnet build -c Release --no-restore
       - name: Unit and PostgreSQL integration tests
         id: tests
+        env:
+          STARTER_TEST_REDIS: 127.0.0.1:${{ job.services.redis.ports[6379] }}
         run: dotnet test -c Release --no-build --logger trx --collect:"XPlat Code Coverage" --results-directory TestResults
       - name: Check test reports
         id: reports

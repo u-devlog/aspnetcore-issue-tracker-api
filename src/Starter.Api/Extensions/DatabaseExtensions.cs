@@ -28,6 +28,23 @@ public static class DatabaseExtensions
             );
             CREATE INDEX IF NOT EXISTS "IX_ISSUE_HISTORY_ISSUE_ID_ID"
                 ON "ISSUE_HISTORY" ("ISSUE_ID", "ID");
+
+            -- Change the cache namespace atomically with writes, even when Redis is offline.
+            CREATE TABLE IF NOT EXISTS issue_cache_revision (
+                singleton boolean PRIMARY KEY CHECK (singleton),
+                revision uuid NOT NULL DEFAULT gen_random_uuid()
+            );
+            INSERT INTO issue_cache_revision (singleton) VALUES (true) ON CONFLICT DO NOTHING;
+
+            CREATE OR REPLACE FUNCTION bump_issue_revision() RETURNS trigger LANGUAGE plpgsql AS $$
+            BEGIN
+                UPDATE issue_cache_revision SET revision = gen_random_uuid();
+                RETURN NULL;
+            END $$;
+            CREATE OR REPLACE TRIGGER issue_revision AFTER INSERT OR UPDATE OR DELETE OR TRUNCATE ON "ISSUES"
+                FOR EACH STATEMENT EXECUTE FUNCTION bump_issue_revision();
+            CREATE OR REPLACE TRIGGER issue_viewer_revision AFTER UPDATE OF "ROLE", "NAME", "EMAIL" OR DELETE ON "USERS"
+                FOR EACH STATEMENT EXECUTE FUNCTION bump_issue_revision();
             """);
     }
 }
