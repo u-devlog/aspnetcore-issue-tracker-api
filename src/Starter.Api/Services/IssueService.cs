@@ -11,7 +11,7 @@ using Starter.Api.Services.Interfaces;
 
 namespace Starter.Api.Services;
 
-public sealed class IssueService(AppDbContext db, IValidator<CreateIssueRequest> create,
+public sealed partial class IssueService(AppDbContext db, IValidator<CreateIssueRequest> create,
     IValidator<UpdateIssueRequest> update, IValidator<IssueQueryRequest> queryRules,
     IssueListCache? cache = null) : IIssueService
 {
