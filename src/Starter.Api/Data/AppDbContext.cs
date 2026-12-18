@@ -12,6 +12,13 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
 
     protected override void OnModelCreating(ModelBuilder model)
     {
+        model.Entity<Notification>(notification =>
+        {
+            notification.ToTable("NOTIFICATIONS");
+            notification.HasOne<User>().WithMany().HasForeignKey(x => x.RecipientId);
+            notification.HasOne(x => x.Issue).WithMany().HasForeignKey(x => x.IssueId);
+            notification.HasQueryFilter(x => x.Issue.DeletedAt == null);
+        });
         model.Entity<IssueComment>(comment =>
         {
             comment.ToTable("ISSUE_COMMENTS");
