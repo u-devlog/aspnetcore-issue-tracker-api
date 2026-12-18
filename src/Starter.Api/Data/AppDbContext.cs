@@ -12,6 +12,13 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
 
     protected override void OnModelCreating(ModelBuilder model)
     {
+        model.Entity<IssueComment>(comment =>
+        {
+            comment.ToTable("ISSUE_COMMENTS");
+            comment.HasOne<Issue>().WithMany().HasForeignKey(x => x.IssueId);
+            comment.HasOne(x => x.Author).WithMany().OnDelete(DeleteBehavior.Restrict);
+            comment.Property(x => x.Body).HasMaxLength(2000);
+        });
         model.Entity<IssueHistory>(history =>
         {
             history.ToTable("ISSUE_HISTORY");

@@ -29,6 +29,16 @@ public static class DatabaseExtensions
             CREATE INDEX IF NOT EXISTS "IX_ISSUE_HISTORY_ISSUE_ID_ID"
                 ON "ISSUE_HISTORY" ("ISSUE_ID", "ID");
 
+            CREATE TABLE IF NOT EXISTS "ISSUE_COMMENTS" (
+                "ID" uuid PRIMARY KEY,
+                "ISSUE_ID" uuid NOT NULL REFERENCES "ISSUES" ("ID") ON DELETE CASCADE,
+                "AUTHOR_ID" uuid NOT NULL REFERENCES "USERS" ("ID"),
+                "BODY" varchar(2000) NOT NULL,
+                "CREATED_AT" timestamptz NOT NULL,
+                "EDITED_AT" timestamptz
+            );
+            CREATE INDEX IF NOT EXISTS issue_comment_order ON "ISSUE_COMMENTS" ("ISSUE_ID", "CREATED_AT", "ID");
+
             -- Change the cache namespace atomically with writes, even when Redis is offline.
             CREATE TABLE IF NOT EXISTS issue_cache_revision (
                 singleton boolean PRIMARY KEY CHECK (singleton),

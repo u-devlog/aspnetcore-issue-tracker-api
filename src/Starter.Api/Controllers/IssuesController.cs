@@ -29,6 +29,38 @@ public sealed class IssuesController(IIssueService service) : AuthenticatedContr
     public async Task<ApiResponse<IssueResponse>> Update(Guid id, UpdateIssueRequest request) =>
         new(await service.UpdateAsync(UserId, id, request));
 
+    [HttpPatch("{id:guid}/status")]
+    public async Task<ApiResponse<bool>> ChangeStatus(Guid id, StatusRequest request)
+    {
+        await service.ChangeStatusAsync(UserId, id, request);
+        return new(true);
+    }
+
+    [HttpGet("{id:guid}/comments")]
+    public async Task<ApiResponse<PagedResponse<CommentResponse>>> Comments(Guid id, int page = 1) =>
+        new(await service.CommentsAsync(UserId, id, page));
+
+    [HttpPost("{id:guid}/comments")]
+    public async Task<ApiResponse<bool>> AddComment(Guid id, CommentRequest request)
+    {
+        await service.AddCommentAsync(UserId, id, request);
+        return new(true);
+    }
+
+    [HttpPut("{id:guid}/comments/{commentId:guid}")]
+    public async Task<ApiResponse<bool>> EditComment(Guid id, Guid commentId, CommentRequest request)
+    {
+        await service.EditCommentAsync(UserId, id, commentId, request);
+        return new(true);
+    }
+
+    [HttpDelete("{id:guid}/comments/{commentId:guid}")]
+    public async Task<ApiResponse<bool>> DeleteComment(Guid id, Guid commentId)
+    {
+        await service.DeleteCommentAsync(UserId, id, commentId);
+        return new(true);
+    }
+
     [HttpGet("{id:guid}/history")]
     public async Task<ApiResponse<PagedResponse<Entities.IssueHistory>>> History(
         Guid id, [FromQuery] int page = 1, [FromQuery] int pageSize = 20) =>
