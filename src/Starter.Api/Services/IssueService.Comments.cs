@@ -53,7 +53,9 @@ public sealed partial class IssueService
 
     public async Task AddCommentAsync(Guid user, Guid id, CommentRequest request)
     {
-        if (!await Accessible(user).AnyAsync(x => x.Id == id)) throw new NotFoundException();
+        var issue = await Accessible(user).SingleOrDefaultAsync(x => x.Id == id)
+            ?? throw new NotFoundException();
+        Notify(id, user, "COMMENT", issue.CreatedBy, issue.AssigneeId);
         db.Add(new IssueComment { IssueId = id, AuthorId = user, Body = Body(request) });
         await db.SaveChangesAsync();
     }

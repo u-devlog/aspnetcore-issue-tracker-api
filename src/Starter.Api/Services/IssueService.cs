@@ -164,6 +164,13 @@ public sealed partial class IssueService(AppDbContext db, IValidator<CreateIssue
 
     private async Task SaveWithHistory(Issue row, Guid user, string action, JsonElement? before)
     {
+        var entry = db.Entry(row);
+        if (row.AssigneeId is Guid recipient &&
+            (action == "CREATE" || entry.Property(x => x.AssigneeId).OriginalValue != recipient))
+            Notify(row.Id, user, "ASSIGNED", recipient);
+        if (entry.Property(x => x.Status).OriginalValue != row.Status)
+            Notify(row.Id, user, "STATUS", row.CreatedBy);
+
         db.History.Add(new IssueHistory
         {
             IssueId = row.Id, ChangedBy = user, ChangedAt = row.UpdatedAt,
