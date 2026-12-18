@@ -32,6 +32,36 @@ UPDATE "USERS" SET "ROLE" = 'ADMIN' WHERE "ID" = '<확인한 UUID>' RETURNING "I
 이후 관리자는 `PUT /api/v1/users/{id}/role`에 `{"role":"ADMIN"}` 또는 `{"role":"USER"}`를 보냅니다.
 현재 역할은 `GET /api/v1/users/me`의 `data.role`에서 확인합니다.
 
+## Redis 이슈 목록 캐시
+
+Compose는 Redis 7을 내부 네트워크에서만 실행합니다. API를 별도로 실행하는 경우
+`ConnectionStrings__Redis`에 전용 Redis 주소를 설정하세요. 설정하지 않으면 PostgreSQL만 사용합니다.
+테스트용 주소는 `STARTER_TEST_REDIS`로 분리합니다.
+
+- 일반 이슈 목록만 60초간 캐시합니다. 휴지통·상세·이력은 DB에서 조회합니다.
+- 키는 DB 변경 버전, 사용자 ID, 정렬·필터·페이지를 포함한 조회 조건의 SHA-256 해시로 구성합니다.
+- 매 요청에서 PostgreSQL의 `issue_cache_revision`을 한 번 읽습니다. 이슈 쓰기, 사용자 역할·이름·이메일 변경과 사용자 삭제 시 트리거가 같은 트랜잭션에서 버전을 교체합니다. 이전 키는 만료되거나 용량 제한으로 제거됩니다.
+- Redis가 연결되지 않거나 읽기·쓰기 시간이 초과되면 DB 결과를 사용합니다. Redis 장애 중에도 DB 버전은 바뀝니다.
+- Redis는 디스크 저장을 끄고 64MB에서 LRU로 키를 제거합니다. DB 초기화 계정은 테이블, 함수와 트리거를 만들 수 있어야 합니다.
+
+### 로컬 성능 비교
+
+| 항목 | 적용 전 | Redis 적용 |
+| --- | ---: | ---: |
+| p95 응답 시간 (3회 중앙값) | 9.96 ms | 6.45 ms |
+| 300회당 DB SELECT | 1,200 | 304 |
+| 캐시 적중 | 해당 없음 | 299/300 (99.7%) |
+
+Docker의 .NET 10 Release, PostgreSQL 17, Redis 7에서 측정했습니다.
+기존 main(d62c60f)과 변경 API를 같은 임시 DB에 연결하고, 작성자 자신이 담당하는 이슈 1,000건을 준비했습니다.
+동일 사용자로 `GET /api/v1/issues?page=1&pageSize=10`을 50회 예열하고 버전을 교체한 뒤
+한 번에 한 요청씩 300회 실행했습니다. 각 회차의 p95는 HTTP 요청부터 JSON 파싱까지 측정한 285번째 순위 값입니다.
+적용 전 10.38/9.96/8.84 ms, 적용 후 6.87/6.45/4.63 ms였습니다.
+SELECT 수는 테스트 DB의 pg_stat_statements, 적중 수는 전용 Redis의 INFO stats 증분으로 확인했습니다.
+
+같은 페이지를 반복하는 읽기 중심 시나리오입니다. 최초 미스는 버전 조회가 추가되어 SELECT 5회가 필요합니다.
+모든 이슈 쓰기가 한 버전 행을 갱신하므로 변경이 잦으면 적중률이 낮아지고 쓰기 경합이 생길 수 있습니다.
+
 ## 실행
 
 Docker Compose가 포함된 Docker Desktop을 실행한 뒤 저장소 루트에서 진행합니다.

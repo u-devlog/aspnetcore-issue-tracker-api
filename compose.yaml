@@ -13,6 +13,9 @@ services:
       interval: 3s
       timeout: 3s
       retries: 20
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "64mb", "--maxmemory-policy", "allkeys-lru"]
   api:
     build: .
     ports:
@@ -20,6 +23,7 @@ services:
     environment:
       ASPNETCORE_ENVIRONMENT: Development
       ConnectionStrings__Db: Host=db;Database=starter;Username=starter;Password=${DB_PASSWORD}
+      ConnectionStrings__Redis: redis:6379
       Jwt__Key: ${JWT_KEY:?Generate .env first}
     depends_on:
       db:
