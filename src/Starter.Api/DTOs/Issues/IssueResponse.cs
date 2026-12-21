@@ -7,6 +7,7 @@ public record IssueResponse(Guid Id, string Title, string? Description, IssueTyp
     IssueStatus Status, IssuePriority Priority, Guid CreatedBy, Guid? AssigneeId, DateTime CreatedAt, DateTime UpdatedAt,
     DateOnly? DueDate = null)
 {
+    public Users.AssigneeResponse? Requester { get; init; }
     public Users.AssigneeResponse? Assignee { get; init; }
 
     public static IssueResponse From(Issue row) => new(row.Id, row.Title, row.Description,
