@@ -19,5 +19,9 @@ public interface IIssueService
     Task AddCommentAsync(Guid user, Guid id, CommentRequest request);
     Task EditCommentAsync(Guid user, Guid id, Guid commentId, CommentRequest request);
     Task DeleteCommentAsync(Guid user, Guid id, Guid commentId);
+    Task<PagedResponse<AttachmentResponse>> AttachmentsAsync(Guid user, Guid id, int page);
+    Task<AttachmentResponse> UploadAttachmentAsync(Guid user, Guid id, IFormFile file);
+    Task<AttachmentDownload> DownloadAttachmentAsync(Guid user, Guid id, Guid attachmentId);
+    Task DeleteAttachmentAsync(Guid user, Guid id, Guid attachmentId);
     Task DeleteAsync(Guid user, Guid id);
 }

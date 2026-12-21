@@ -12,6 +12,17 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
 
     protected override void OnModelCreating(ModelBuilder model)
     {
+        model.Entity<IssueAttachment>(attachment =>
+        {
+            attachment.ToTable("ISSUE_ATTACHMENTS");
+            attachment.HasOne<Issue>().WithMany().HasForeignKey(x => x.IssueId);
+            attachment.HasOne<User>().WithMany().HasForeignKey(x => x.UploaderId)
+                .OnDelete(DeleteBehavior.Restrict);
+            attachment.Property(x => x.FileName).HasMaxLength(255);
+            attachment.Property(x => x.ContentType).HasMaxLength(100);
+            attachment.HasIndex(x => new { x.IssueId, x.CreatedAt, x.Id })
+                .HasDatabaseName("IX_ISSUE_ATTACHMENTS_ORDER");
+        });
         model.Entity<ChecklistItem>(item =>
         {
             item.ToTable("CHECKLIST_ITEMS");

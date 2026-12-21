@@ -37,6 +37,7 @@ public class ApiFactory : IAsyncLifetime
         Assert.Equal(1, count);
     }
 
+    private readonly string attachmentDirectory = Path.Combine(Path.GetTempPath(), "issue-attachments-" + Guid.NewGuid());
     private PostgreSqlContainer? db;
     private WebApplicationFactory<Program> factory = null!;
 
@@ -52,6 +53,7 @@ public class ApiFactory : IAsyncLifetime
         factory = new WebApplicationFactory<Program>().WithWebHostBuilder(b =>
             b.UseSetting("ConnectionStrings:Redis", Environment.GetEnvironmentVariable("STARTER_TEST_REDIS") ?? "")
              .UseSetting("ConnectionStrings:Db", connection)
+             .UseSetting("Attachments:Directory", attachmentDirectory)
              .UseSetting("Jwt:Key", Convert.ToBase64String(RandomNumberGenerator.GetBytes(32))));
     }
 
@@ -59,6 +61,7 @@ public class ApiFactory : IAsyncLifetime
     {
         if (factory != null) await factory.DisposeAsync();
         if (db != null) await db.DisposeAsync();
+        if (Directory.Exists(attachmentDirectory)) Directory.Delete(attachmentDirectory, recursive: true);
     }
 
     public static async Task<JsonElement> ReadDataAsync(HttpResponseMessage response)

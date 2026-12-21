@@ -67,6 +67,32 @@ public sealed class IssuesController(IIssueService service) : AuthenticatedContr
         return new(true);
     }
 
+    [HttpGet("{id:guid}/attachments")]
+    public async Task<ApiResponse<PagedResponse<AttachmentResponse>>> Attachments(Guid id, int page = 1) =>
+        new(await service.AttachmentsAsync(UserId, id, page));
+
+    [HttpPost("{id:guid}/attachments")]
+    [RequestSizeLimit(Services.AttachmentStorage.MaxRequestSize)]
+    [RequestFormLimits(MultipartBodyLengthLimit = Services.AttachmentStorage.MaxFileSize)]
+    public async Task<ApiResponse<AttachmentResponse>> UploadAttachment(Guid id, IFormFile file) =>
+        new(await service.UploadAttachmentAsync(UserId, id, file));
+
+    [HttpGet("{id:guid}/attachments/{attachmentId:guid}")]
+    public async Task<IActionResult> DownloadAttachment(Guid id, Guid attachmentId)
+    {
+        var file = await service.DownloadAttachmentAsync(UserId, id, attachmentId);
+        Response.Headers.CacheControl = "no-store";
+        Response.Headers.XContentTypeOptions = "nosniff";
+        return File(file.Content, file.ContentType, file.FileName);
+    }
+
+    [HttpDelete("{id:guid}/attachments/{attachmentId:guid}")]
+    public async Task<ApiResponse<bool>> DeleteAttachment(Guid id, Guid attachmentId)
+    {
+        await service.DeleteAttachmentAsync(UserId, id, attachmentId);
+        return new(true);
+    }
+
     [HttpGet("{id:guid}/history")]
     public async Task<ApiResponse<PagedResponse<Entities.IssueHistory>>> History(
         Guid id, [FromQuery] int page = 1, [FromQuery] int pageSize = 20) =>
