@@ -13,7 +13,7 @@ public sealed class IssueQueryRequestValidator : AbstractValidator<IssueQueryReq
         RuleFor(x => x.Type).IsInEnum();
         RuleFor(x => x.Priority).IsInEnum();
         RuleFor(x => x.Status).IsInEnum();
-        RuleFor(x => x.SortBy).Must(s => s is "createdAt" or "updatedAt" or "title" or "priority");
+        RuleFor(x => x.SortBy).Must(s => s is "createdAt" or "updatedAt" or "title" or "priority" or "dueDate");
         RuleFor(x => x.SortOrder).Must(s => s is "asc" or "desc");
     }
 }

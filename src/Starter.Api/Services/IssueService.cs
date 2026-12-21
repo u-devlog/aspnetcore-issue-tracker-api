@@ -72,6 +72,9 @@ public sealed partial class IssueService(AppDbContext db, IValidator<CreateIssue
             search.SortOrder == "asc" ? query.OrderBy(field) : query.OrderByDescending(field);
         var sorted = search.SortBy switch
         {
+            "dueDate" => search.SortOrder == "asc"
+                ? query.OrderBy(x => x.DueDate == null).ThenBy(x => x.DueDate)
+                : query.OrderBy(x => x.DueDate == null).ThenByDescending(x => x.DueDate),
             "title" => Sort(x => x.Title),
             "updatedAt" => Sort(x => x.UpdatedAt),
             "priority" => Sort(x => x.Priority == IssuePriority.HIGH ? 2 : x.Priority == IssuePriority.MEDIUM ? 1 : 0),
@@ -93,6 +96,7 @@ public sealed partial class IssueService(AppDbContext db, IValidator<CreateIssue
         row.Status = input.Status;
         row.Priority = input.Priority;
         row.AssigneeId = input.AssigneeId;
+        row.DueDate = input.DueDate;
         row.UpdatedAt = DateTime.UtcNow;
         db.Issues.Add(row);
         await SaveWithHistory(row, user, "CREATE", null);
@@ -111,6 +115,7 @@ public sealed partial class IssueService(AppDbContext db, IValidator<CreateIssue
         row.Status = input.Status;
         row.Priority = input.Priority;
         row.AssigneeId = input.AssigneeId;
+        row.DueDate = input.DueDate;
         row.UpdatedAt = DateTime.UtcNow;
         await SaveWithHistory(row, user, "UPDATE", before);
         return (await ResponsesAsync(user, [row]))[0];
@@ -158,7 +163,7 @@ public sealed partial class IssueService(AppDbContext db, IValidator<CreateIssue
 
     private static JsonElement Snapshot(Issue row) => JsonSerializer.SerializeToElement(new
     {
-        row.Title, row.Description, row.AssigneeId, row.DeletedAt,
+        row.Title, row.Description, row.AssigneeId, row.DueDate, row.DeletedAt,
         type = row.Type.ToString(), status = row.Status.ToString(), priority = row.Priority.ToString()
     }, JsonSerializerOptions.Web);
 
