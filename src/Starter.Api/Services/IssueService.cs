@@ -15,24 +15,29 @@ public sealed partial class IssueService(AppDbContext db, IValidator<CreateIssue
     IValidator<UpdateIssueRequest> update, IValidator<IssueQueryRequest> queryRules,
     IssueListCache? cache = null) : IIssueService
 {
-    private IQueryable<Issue> Accessible(Guid user, bool write = false) =>
-        db.Issues.Where(x => x.CreatedBy == user || (!write && x.AssigneeId == user)
+    // Requesters and admins manage issues. Assignees can also view, comment and change status.
+    private IQueryable<Issue> Manageable(Guid user) => Accessible(user, managementOnly: true);
+
+    private IQueryable<Issue> Accessible(Guid user, bool managementOnly = false) =>
+        db.Issues.Where(x => x.CreatedBy == user || (!managementOnly && x.AssigneeId == user)
             || db.Users.Any(u => u.Id == user && u.Role == UserRole.ADMIN));
 
     private async Task<Issue> Editable(Guid user, Guid id) =>
-        await Accessible(user, write: true).SingleOrDefaultAsync(x => x.Id == id)
+        await Manageable(user).SingleOrDefaultAsync(x => x.Id == id)
             ?? throw new NotFoundException();
 
     private async Task<List<IssueResponse>> ResponsesAsync(Guid viewer, List<Issue> rows)
     {
-        var ids = rows.Where(r => r.AssigneeId.HasValue).Select(r => r.AssigneeId!.Value).Distinct().ToArray();
-        if (ids.Length == 0) return rows.Select(IssueResponse.From).ToList();
+        if (rows.Count == 0) return [];
+        var ids = rows.Select(r => r.CreatedBy)
+            .Union(rows.Where(r => r.AssigneeId.HasValue).Select(r => r.AssigneeId!.Value)).ToArray();
 
         var admin = await db.Users.AnyAsync(u => u.Id == viewer && u.Role == UserRole.ADMIN);
         var labels = await db.Users.AsNoTracking().Where(u => ids.Contains(u.Id))
             .ToDictionaryAsync(u => u.Id, u => DTOs.Users.AssigneeResponse.From(u, viewer, admin));
         return rows.Select(row => IssueResponse.From(row) with
         {
+            Requester = labels.GetValueOrDefault(row.CreatedBy),
             Assignee = row.AssigneeId is Guid id ? labels.GetValueOrDefault(id) : null
         }).ToList();
     }
@@ -54,7 +59,7 @@ public sealed partial class IssueService(AppDbContext db, IValidator<CreateIssue
     private async Task<PagedResponse<IssueResponse>> LoadAsync(Guid user, IssueQueryRequest search)
     {
         var query = search.DeletedOnly
-            ? Accessible(user, write: true).IgnoreQueryFilters().Where(x => x.DeletedAt != null)
+            ? Manageable(user).IgnoreQueryFilters().Where(x => x.DeletedAt != null)
             : Accessible(user);
         query = query.AsNoTracking();
         if (search.AssignedToMe) query = query.Where(x => x.AssigneeId == user);
@@ -137,7 +142,7 @@ public sealed partial class IssueService(AppDbContext db, IValidator<CreateIssue
 
     public async Task<IssueResponse> RestoreAsync(Guid user, Guid id)
     {
-        var row = await Accessible(user, write: true).IgnoreQueryFilters()
+        var row = await Manageable(user).IgnoreQueryFilters()
             .SingleOrDefaultAsync(x => x.Id == id && x.DeletedAt != null)
             ?? throw new NotFoundException();
         var before = Snapshot(row);
@@ -151,7 +156,7 @@ public sealed partial class IssueService(AppDbContext db, IValidator<CreateIssue
     {
         if (page is < 1 or > 1000000 || pageSize is < 1 or > 100)
             throw new ValidationException("Invalid pagination.");
-        if (!await Accessible(user, write: true).IgnoreQueryFilters().AnyAsync(x => x.Id == id))
+        if (!await Manageable(user).IgnoreQueryFilters().AnyAsync(x => x.Id == id))
             throw new NotFoundException();
 
         var query = db.History.AsNoTracking().Where(x => x.IssueId == id);

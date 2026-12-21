@@ -1,7 +1,7 @@
 # aspnetcore-issue-tracker-api
 
 업무와 버그, 기능 요청을 한 곳에서 관리하는 ASP.NET Core Controller 기반 REST API입니다.
-프런트엔드 없이 Swagger UI에서 가입부터 담당자 지정, 검색, 토큰 갱신까지 실습할 수 있습니다.
+프런트엔드 없이 Swagger UI에서 가입부터 업무담당자 지정, 검색, 토큰 갱신까지 실습할 수 있습니다.
 
 [실행 방법](#실행) · [Swagger 테스트 순서](#swagger에서-검증하기)
 
@@ -11,8 +11,8 @@
 
 - `GET /api/v1/issues/{id}/history?page=1&pageSize=20`은 최신순으로 변경자 ID, UTC 시각과 변경 전후 상태를 반환합니다. 페이지 크기는 1~100입니다.
 - `DELETE /api/v1/issues/{id}`는 삭제 시각을 기록합니다. 일반 목록, 상세 조회와 수정에서 삭제된 이슈를 제외합니다.
-- `POST /api/v1/issues/{id}/restore`로 삭제된 이슈를 복구합니다. `GET /api/v1/issues?deletedOnly=true&sortBy=updatedAt`으로 작성자는 자신의 휴지통을, 관리자는 전체 휴지통을 조회합니다.
-- 이력 조회와 복구는 작성자와 관리자만 가능합니다. 담당자에게는 과거 내용이 공개되지 않습니다.
+- `POST /api/v1/issues/{id}/restore`로 삭제된 이슈를 복구합니다. `GET /api/v1/issues?deletedOnly=true&sortBy=updatedAt`으로 업무요청자는 자신의 휴지통을, 관리자는 전체 휴지통을 조회합니다.
+- 이력 조회와 복구는 업무요청자와 관리자만 가능합니다. 업무담당자에게는 과거 내용이 공개되지 않습니다.
 - 이력은 기능 도입 이후부터 기록되며 삭제된 이슈의 내용도 DB에 남습니다.
 
 ## 사용자 권한
@@ -22,8 +22,20 @@
 
 마감일 `dueDate`는 `YYYY-MM-DD` 형식입니다. 이슈 전체 수정 시 null로 보내거나 생략하면 해제됩니다. 목록은 `sortBy=dueDate&sortOrder=asc` 또는 `desc`로 정렬하며 미지정 항목은 항상 마지막에 표시합니다.
 
-작성자는 자신의 이슈를 조회·수정·삭제하고 담당자는 조회와 상태 변경(PATCH /api/v1/issues/{id}/status)이 가능합니다.
-작성자·담당자·관리자는 활성 이슈에 댓글을 남길 수 있습니다. 댓글 수정과 삭제는 본인만 가능하며 관리자는 다른 댓글도 삭제할 수 있습니다.
+### 업무별 역할과 사용자 권한
+
+사용자 권한은 일반 사용자(`USER`)와 관리자(`ADMIN`)입니다. 업무요청자(`createdBy`, 응답의 `requester`)와 업무담당자(`assigneeId`, 응답의 `assignee`)는 이슈별로 결정합니다. 두 역할을 겸할 수 있고, 업무담당자는 미지정일 수 있습니다. 겸임하면 각 권한을 모두 갖습니다.
+
+| 작업 | 업무요청자 | 업무담당자 | 관리자 |
+| --- | --- | --- | --- |
+| 활성 이슈 조회·댓글 작성·상태 변경 | 가능 | 가능 | 가능 |
+| 내용·마감일 수정 및 업무담당자 지정 | 가능 | 불가 | 가능 |
+| 변경 이력 조회·삭제·복구 | 가능 | 불가 | 가능 |
+| 다른 사용자의 시스템 권한 변경 | 불가 | 불가 | 가능 |
+
+관련 없는 일반 사용자는 접근할 수 없습니다. 본인과 관리자에게만 이메일 전체를 표시합니다.
+
+업무요청자·업무담당자·관리자는 활성 이슈에 댓글을 남길 수 있습니다. 댓글 수정과 삭제는 본인만 가능하며 관리자는 다른 댓글도 삭제할 수 있습니다.
 ADMIN은 모든 이슈를 조회·수정·삭제하고 다른 사용자의 역할을 변경할 수 있습니다.
 자기 역할은 변경할 수 없습니다. 권한은 다음 요청부터 기존 JWT에도 반영됩니다.
 
@@ -58,7 +70,7 @@ Compose는 Redis 7을 내부 네트워크에서만 실행합니다. API를 별�
 | 캐시 적중 | 해당 없음 | 299/300 (99.7%) |
 
 Docker의 .NET 10 Release, PostgreSQL 17, Redis 7에서 측정했습니다.
-기존 main(d62c60f)과 변경 API를 같은 임시 DB에 연결하고, 작성자 자신이 담당하는 이슈 1,000건을 준비했습니다.
+기존 main(d62c60f)과 변경 API를 같은 임시 DB에 연결하고, 업무요청자 자신이 담당하는 이슈 1,000건을 준비했습니다.
 동일 사용자로 `GET /api/v1/issues?page=1&pageSize=10`을 50회 예열하고 버전을 교체한 뒤
 한 번에 한 요청씩 300회 실행했습니다. 각 회차의 p95는 HTTP 요청부터 JSON 파싱까지 측정한 285번째 순위 값입니다.
 적용 전 10.38/9.96/8.84 ms, 적용 후 6.87/6.45/4.63 ms였습니다.
@@ -94,7 +106,7 @@ API는 로컬 루프백에만 바인딩합니다. 포트를 변경하려면 .env
 2. POST /api/v1/auth/login에 같은 email과 password만 보내세요.
 3. 응답의 data.accessToken 값만 Authorize에 입력합니다. Swagger가 Bearer 접두사를 추가합니다.
 4. GET /api/v1/users/me에서 내 ID와 이름을 확인합니다.
-5. POST /api/v1/issues에 두 번째 JSON을 보내고 data.id를 복사합니다. 담당자를 지정하려면 assigneeId에 가입한 사용자의 ID를 넣습니다.
+5. POST /api/v1/issues에 두 번째 JSON을 보내고 data.id를 복사합니다. 업무담당자를 지정하려면 assigneeId에 가입한 사용자의 ID를 넣습니다.
 6. GET /api/v1/issues/{id}로 조회합니다. PUT에는 전체 본문을 넣고 status를 IN_PROGRESS로 변경합니다. DELETE 후 다시 조회하면 404입니다.
 
 **회원가입 예시** (테스트 전용)
@@ -128,8 +140,8 @@ API는 로컬 루프백에만 바인딩합니다. 포트를 변경하려면 .env
 GET /api/v1/issues?page=1&pageSize=20&keyword=login&status=OPEN&priority=HIGH&type=BUG&sortBy=createdAt&sortOrder=desc
 ```
 
-작성자와 관리자는 조회·수정·삭제할 수 있고 담당자는 조회와 상태 변경(PATCH /api/v1/issues/{id}/status)이 가능합니다.
-작성자·담당자·관리자는 활성 이슈에 댓글을 남길 수 있습니다. 댓글 수정과 삭제는 본인만 가능하며 관리자는 다른 댓글도 삭제할 수 있습니다. 권한이 없는 개별 이슈는 404로 처리합니다.
+업무요청자와 관리자는 조회·수정·삭제할 수 있고 업무담당자는 조회와 상태 변경(PATCH /api/v1/issues/{id}/status)이 가능합니다.
+업무요청자·업무담당자·관리자는 활성 이슈에 댓글을 남길 수 있습니다. 댓글 수정과 삭제는 본인만 가능하며 관리자는 다른 댓글도 삭제할 수 있습니다. 권한이 없는 개별 이슈는 404로 처리합니다.
 제목과 설명에서 대소문자를 구분하지 않고 검색합니다. page는 1부터, pageSize는 1~100이며 기본 크기는 20입니다.
 목록은 data.total, pageNumber, pageSize, items를 반환합니다. 같은 정렬 값은 ID로 순서를 결정합니다.
 
@@ -190,7 +202,7 @@ flowchart LR
 
 main 대상 PR과 main 푸시에서 .NET 빌드, PostgreSQL 통합 테스트, Docker Compose API 응답을 검증합니다. Actions 실행 요약에서 단계별 결과와 줄 커버리지를 확인할 수 있습니다. test-results 아티팩트에 TRX와 Cobertura XML을 14일간 보관합니다.
 
-## 담당자 검색
+## 업무담당자 검색
 
 로그인 후 POST /api/v1/users/assignees/search에 {"keyword":"검색어"}를 보냅니다. 이름은 부분 검색, 이메일은 전체 일치로 검색합니다. 관리자는 이메일 일부로도 검색할 수 있습니다. 2~254자를 입력하면 최대 10명을 반환하고 본인과 관리자 외에는 이메일을 일부 가립니다.
 GET /api/v1/issues?assignedToMe=true는 현재 사용자가 담당하는 이슈만 반환합니다.
