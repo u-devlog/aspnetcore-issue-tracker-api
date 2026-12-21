@@ -10,9 +10,10 @@ namespace Starter.Api.Services;
 public sealed partial class IssueService
 {
     public async Task<DashboardResponse> DashboardAsync(Guid user, DateOnly today,
-        int overduePage, int upcomingPage)
+        int overduePage, int upcomingPage, int todayPage, int myOverduePage)
     {
         if (overduePage is < 1 or > 1000000 || upcomingPage is < 1 or > 1000000 ||
+            todayPage is < 1 or > 1000000 || myOverduePage is < 1 or > 1000000 ||
             today > DateOnly.MaxValue.AddDays(-3))
             throw new ValidationException("Invalid dashboard query.");
 
@@ -33,11 +34,14 @@ public sealed partial class IssueService
         }
 
         var active = visible.Where(x => x.Status != IssueStatus.DONE);
+        var mine = active.Where(x => x.AssigneeId == user);
         var through = today.AddDays(3);
         return new(total, counts.GetValueOrDefault(IssueStatus.OPEN),
             counts.GetValueOrDefault(IssueStatus.IN_PROGRESS), done,
             total == 0 ? 0 : Math.Round(100m * done / total, 1),
             await Deadlines(active.Where(x => x.DueDate < today), overduePage),
-            await Deadlines(active.Where(x => x.DueDate >= today && x.DueDate <= through), upcomingPage));
+            await Deadlines(active.Where(x => x.DueDate >= today && x.DueDate <= through), upcomingPage),
+            await Deadlines(mine.Where(x => x.DueDate == today), todayPage),
+            await Deadlines(mine.Where(x => x.DueDate < today), myOverduePage));
     }
 }
