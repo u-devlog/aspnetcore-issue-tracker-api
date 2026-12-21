@@ -22,6 +22,10 @@
 
 마감일 `dueDate`는 `YYYY-MM-DD` 형식입니다. 이슈 전체 수정 시 null로 보내거나 생략하면 해제됩니다. 목록은 `sortBy=dueDate&sortOrder=asc` 또는 `desc`로 정렬하며 미지정 항목은 항상 마지막에 표시합니다.
 
+### 칸반 보드
+
+각 열은 `GET /api/v1/issues?status=OPEN&sortBy=updatedAt&sortOrder=desc`에서 상태를 `OPEN`, `IN_PROGRESS`, `DONE`으로 바꿔 조회합니다. 다른 열로 옮길 때만 `PATCH /api/v1/issues/{id}/status`로 목표 상태를 보냅니다. 기존 권한, 이력 및 알림 정책을 적용하며 열 안의 수동 순서는 저장하지 않습니다.
+
 ### 업무별 역할과 사용자 권한
 
 사용자 권한은 일반 사용자(`USER`)와 관리자(`ADMIN`)입니다. 업무요청자(`createdBy`, 응답의 `requester`)와 업무담당자(`assigneeId`, 응답의 `assignee`)는 이슈별로 결정합니다. 두 역할을 겸할 수 있고, 업무담당자는 미지정일 수 있습니다. 겸임하면 각 권한을 모두 갖습니다.
