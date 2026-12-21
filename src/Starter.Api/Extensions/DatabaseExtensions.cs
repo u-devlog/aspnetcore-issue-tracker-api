@@ -61,6 +61,18 @@ public static class DatabaseExtensions
             CREATE INDEX IF NOT EXISTS "IX_CHECKLIST_ITEMS_USER_DATE"
                 ON "CHECKLIST_ITEMS" ("USER_ID", "TASK_DATE", "CREATED_AT", "ID");
 
+            CREATE TABLE IF NOT EXISTS "ISSUE_ATTACHMENTS" (
+                "ID" uuid PRIMARY KEY,
+                "ISSUE_ID" uuid NOT NULL REFERENCES "ISSUES" ("ID") ON DELETE CASCADE,
+                "UPLOADER_ID" uuid NOT NULL REFERENCES "USERS" ("ID"),
+                "FILE_NAME" varchar(255) NOT NULL,
+                "CONTENT_TYPE" varchar(100) NOT NULL,
+                "SIZE" bigint NOT NULL,
+                "CREATED_AT" timestamptz NOT NULL
+            );
+            CREATE INDEX IF NOT EXISTS "IX_ISSUE_ATTACHMENTS_ORDER"
+                ON "ISSUE_ATTACHMENTS" ("ISSUE_ID", "CREATED_AT", "ID");
+
             -- Change the cache namespace atomically with writes, even when Redis is offline.
             CREATE TABLE IF NOT EXISTS issue_cache_revision (
                 singleton boolean PRIMARY KEY CHECK (singleton),

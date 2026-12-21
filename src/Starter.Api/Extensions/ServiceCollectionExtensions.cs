@@ -21,6 +21,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IUserService, UserService>();
         services.AddScoped<IIssueService, IssueService>();
         services.AddScoped<ChecklistService>();
+        services.AddSingleton<AttachmentStorage>();
         services.AddScoped<ITokenService, TokenService>();
         services.AddScoped<IValidator<RegisterRequest>, RegisterRequestValidator>();
         services.AddScoped<IValidator<LoginRequest>, LoginRequestValidator>();

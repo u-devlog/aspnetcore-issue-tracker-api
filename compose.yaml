@@ -24,9 +24,13 @@ services:
       ASPNETCORE_ENVIRONMENT: Development
       ConnectionStrings__Db: Host=db;Database=starter;Username=starter;Password=${DB_PASSWORD}
       ConnectionStrings__Redis: redis:6379
+      Attachments__Directory: /attachments
       Jwt__Key: ${JWT_KEY:?Generate .env first}
+    volumes:
+      - attachments:/attachments
     depends_on:
       db:
         condition: service_healthy
 volumes:
   pgdata:
+  attachments:
