@@ -11,8 +11,7 @@ public interface IIssueService
     Task<IssueResponse> UpdateAsync(Guid user, Guid id, UpdateIssueRequest input);
     Task<IssueResponse> RestoreAsync(Guid user, Guid id);
     Task<PagedResponse<Entities.IssueHistory>> HistoryAsync(Guid user, Guid id, int page, int pageSize);
-    Task<DashboardResponse> DashboardAsync(Guid user, DateOnly today, int overduePage, int upcomingPage,
-        int todayPage, int myOverduePage);
+    Task<DashboardResponse> DashboardAsync(Guid user, DateOnly today, int overduePage, int upcomingPage);
     Task<NotificationPage> NotificationsAsync(Guid user, int page);
     Task ReadNotificationAsync(Guid user, Guid id);
     Task ChangeStatusAsync(Guid user, Guid id, StatusRequest request);

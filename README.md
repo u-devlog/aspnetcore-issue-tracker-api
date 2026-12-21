@@ -12,7 +12,7 @@
 - JWT 인증 및 Refresh Token 기반 자동 갱신
 - 업무요청자·업무담당자·관리자 권한 관리
 - 이슈 목록·상세 조회, 검색·필터·마감일 관리
-- 대시보드 통계, 오늘 할 일(내 담당 업무의 오늘 마감 및 기한 초과), 칸반 보드 상태 변경
+- 대시보드 통계와 칸반 보드 상태 변경
 - 댓글, 변경 이력, 알림 및 읽음 처리
 - 날짜별 개인 체크리스트 및 완료 상태 관리
 - Redis 이슈 목록 캐시와 변경 시 캐시 무효화
@@ -30,7 +30,7 @@
 ## 사용자 권한
 
 신규 계정과 역할 컬럼이 없던 기존 계정은 기본적으로 USER입니다.
-`GET /api/v1/issues/dashboard?today=2028-02-29`는 조회 가능한 이슈의 상태별 수와 완료율, 기한 초과·마감 임박 목록을 반환합니다. `today` 생략 시 UTC 날짜를 사용합니다. 각 목록은 `overduePage`, `upcomingPage`로 5건씩 조회합니다. `myToday`, `myOverdue`에는 로그인한 사용자의 미완료 담당 업무만 포함하며 각각 `todayPage`, `myOverduePage`로 조회합니다.
+`GET /api/v1/issues/dashboard?today=2028-02-29`는 조회 가능한 이슈의 상태별 수와 완료율, 기한 초과·마감 임박 목록을 반환합니다. `today` 생략 시 UTC 날짜를 사용합니다. 각 목록은 `overduePage`, `upcomingPage`로 5건씩 조회합니다.
 
 마감일 `dueDate`는 `YYYY-MM-DD` 형식입니다. 이슈 전체 수정 시 null로 보내거나 생략하면 해제됩니다. 목록은 `sortBy=dueDate&sortOrder=asc` 또는 `desc`로 정렬하며 미지정 항목은 항상 마지막에 표시합니다.
 

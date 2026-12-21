@@ -14,10 +14,9 @@ public sealed class IssuesController(IIssueService service) : AuthenticatedContr
 
     [HttpGet("dashboard")]
     public async Task<ApiResponse<DashboardResponse>> Dashboard(
-        DateOnly? today = null, int overduePage = 1, int upcomingPage = 1,
-        int todayPage = 1, int myOverduePage = 1) =>
+        DateOnly? today = null, int overduePage = 1, int upcomingPage = 1) =>
         new(await service.DashboardAsync(UserId, today ?? DateOnly.FromDateTime(DateTime.UtcNow),
-            overduePage, upcomingPage, todayPage, myOverduePage));
+            overduePage, upcomingPage));
 
     [HttpGet("{id:guid}")]
     public async Task<ApiResponse<IssueResponse>> Get(Guid id) =>
