@@ -50,6 +50,17 @@ public static class DatabaseExtensions
             );
             CREATE INDEX IF NOT EXISTS notification_order ON "NOTIFICATIONS" ("RECIPIENT_ID", "CREATED_AT", "ID");
 
+            CREATE TABLE IF NOT EXISTS "CHECKLIST_ITEMS" (
+                "ID" uuid PRIMARY KEY,
+                "USER_ID" uuid NOT NULL REFERENCES "USERS" ("ID") ON DELETE CASCADE,
+                "TASK_DATE" date NOT NULL,
+                "TITLE" varchar(200) NOT NULL,
+                "IS_COMPLETED" boolean NOT NULL,
+                "CREATED_AT" timestamptz NOT NULL
+            );
+            CREATE INDEX IF NOT EXISTS "IX_CHECKLIST_ITEMS_USER_DATE"
+                ON "CHECKLIST_ITEMS" ("USER_ID", "TASK_DATE", "CREATED_AT", "ID");
+
             -- Change the cache namespace atomically with writes, even when Redis is offline.
             CREATE TABLE IF NOT EXISTS issue_cache_revision (
                 singleton boolean PRIMARY KEY CHECK (singleton),

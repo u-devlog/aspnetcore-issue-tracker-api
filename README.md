@@ -14,6 +14,7 @@
 - 이슈 목록·상세 조회, 검색·필터·마감일 관리
 - 대시보드 통계, 오늘 할 일(내 담당 업무의 오늘 마감 및 기한 초과), 칸반 보드 상태 변경
 - 댓글, 변경 이력, 알림 및 읽음 처리
+- 날짜별 개인 체크리스트 및 완료 상태 관리
 - Redis 이슈 목록 캐시와 변경 시 캐시 무효화
 
 프론트엔드는 React와 TanStack Query로 조회 및 변경 데이터를 관리합니다. 화면 예시는 [프론트엔드 README](https://github.com/u-devlog/react-issue-tracker-web#주요-화면)에서 확인할 수 있습니다.
@@ -96,7 +97,7 @@ SELECT 수는 테스트 DB의 pg_stat_statements, 적중 수는 전용 Redis의 
 
 ## 데이터베이스 스키마
 
-[database/schema.sql](database/schema.sql)은 PostgreSQL 17 기준으로 테이블 6개, 기본키, 외래키, 인덱스 및 Redis 캐시 갱신 트리거를 생성합니다.
+[database/schema.sql](database/schema.sql)은 PostgreSQL 17 기준으로 테이블 7개, 기본키, 외래키, 인덱스 및 Redis 캐시 갱신 트리거를 생성합니다.
 
 직접 DB를 구성하려면 빈 데이터베이스에 접속해 API 실행 전에 SQL 스크립트를 한 번 실행하세요. Docker Compose로 처음 실행하면 API가 스키마를 자동으로 초기화합니다. 스크립트에는 실제 사용자 정보, 업무 데이터 및 연결 정보가 포함되지 않습니다.
 

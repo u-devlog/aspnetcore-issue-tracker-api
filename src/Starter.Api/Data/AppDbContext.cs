@@ -12,6 +12,14 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
 
     protected override void OnModelCreating(ModelBuilder model)
     {
+        model.Entity<ChecklistItem>(item =>
+        {
+            item.ToTable("CHECKLIST_ITEMS");
+            item.HasOne<User>().WithMany().HasForeignKey(x => x.UserId);
+            item.Property(x => x.Title).HasMaxLength(200);
+            item.HasIndex(x => new { x.UserId, x.TaskDate, x.CreatedAt, x.Id })
+                .HasDatabaseName("IX_CHECKLIST_ITEMS_USER_DATE");
+        });
         model.Entity<Notification>(notification =>
         {
             notification.ToTable("NOTIFICATIONS");
