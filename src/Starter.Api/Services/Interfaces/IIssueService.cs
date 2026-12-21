@@ -11,6 +11,8 @@ public interface IIssueService
     Task<IssueResponse> UpdateAsync(Guid user, Guid id, UpdateIssueRequest input);
     Task<IssueResponse> RestoreAsync(Guid user, Guid id);
     Task<PagedResponse<Entities.IssueHistory>> HistoryAsync(Guid user, Guid id, int page, int pageSize);
+    Task<NotificationPage> NotificationsAsync(Guid user, int page);
+    Task ReadNotificationAsync(Guid user, Guid id);
     Task ChangeStatusAsync(Guid user, Guid id, StatusRequest request);
     Task<PagedResponse<CommentResponse>> CommentsAsync(Guid user, Guid id, int page);
     Task AddCommentAsync(Guid user, Guid id, CommentRequest request);
