@@ -57,7 +57,7 @@ public sealed partial class IssueService
             ?? throw new NotFoundException();
         Notify(id, user, "COMMENT", issue.CreatedBy, issue.AssigneeId);
         db.Add(new IssueComment { IssueId = id, AuthorId = user, Body = Body(request) });
-        await db.SaveChangesAsync();
+        await SaveAndPublishNotificationsAsync();
     }
 
     public async Task EditCommentAsync(Guid user, Guid id, Guid commentId, CommentRequest request)

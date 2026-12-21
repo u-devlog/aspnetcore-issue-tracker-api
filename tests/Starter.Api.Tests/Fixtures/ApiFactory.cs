@@ -1,4 +1,6 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.SignalR.Client;
+using Microsoft.AspNetCore.Http.Connections;
 using Microsoft.Extensions.DependencyInjection;
 using Starter.Api.Data;
 using System.Net;
@@ -18,6 +20,14 @@ public class DatabaseCollection : ICollectionFixture<ApiFactory> { }
 public class ApiFactory : IAsyncLifetime
 {
     public HttpClient CreateClient() => factory.CreateClient();
+
+    public HubConnection CreateNotificationConnection(HttpClient client) =>
+        new HubConnectionBuilder().WithUrl("http://localhost/api/v1/hubs/notifications", options =>
+        {
+            options.HttpMessageHandlerFactory = _ => factory.Server.CreateHandler();
+            options.Transports = HttpTransportType.LongPolling;
+            options.AccessTokenProvider = () => Task.FromResult(client.DefaultRequestHeaders.Authorization?.Parameter);
+        }).Build();
 
     public async Task GrantAdminAsync(Guid id)
     {

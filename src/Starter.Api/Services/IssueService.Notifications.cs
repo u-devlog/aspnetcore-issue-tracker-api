@@ -15,6 +15,16 @@ public sealed partial class IssueService
                 db.Add(new Notification { RecipientId = id, IssueId = issueId, Kind = kind });
     }
 
+    private async Task SaveAndPublishNotificationsAsync()
+    {
+        var recipients = db.ChangeTracker.Entries<Notification>()
+            .Where(entry => entry.State == EntityState.Added)
+            .Select(entry => entry.Entity.RecipientId).Distinct().ToArray();
+        await db.SaveChangesAsync();
+        if (notificationPublisher != null)
+            await notificationPublisher.PublishAsync(recipients);
+    }
+
     private IQueryable<Notification> Inbox(Guid user)
     {
         var issues = Accessible(user);
@@ -40,5 +50,6 @@ public sealed partial class IssueService
         var count = await Inbox(user).Where(n => n.Id == id)
             .ExecuteUpdateAsync(s => s.SetProperty(n => n.IsRead, true));
         if (count == 0) throw new NotFoundException();
+        if (notificationPublisher != null) await notificationPublisher.PublishAsync([user]);
     }
 }

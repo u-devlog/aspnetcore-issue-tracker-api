@@ -13,7 +13,7 @@ namespace Starter.Api.Services;
 
 public sealed partial class IssueService(AppDbContext db, IValidator<CreateIssueRequest> create,
     IValidator<UpdateIssueRequest> update, IValidator<IssueQueryRequest> queryRules,
-    IssueListCache? cache = null, AttachmentStorage? attachments = null) : IIssueService
+    IssueListCache? cache = null, AttachmentStorage? attachments = null, NotificationPublisher? notificationPublisher = null) : IIssueService
 {
     // Requesters and admins manage issues. Assignees can also view, comment and change status.
     private IQueryable<Issue> Manageable(Guid user) => Accessible(user, managementOnly: true);
@@ -186,6 +186,6 @@ public sealed partial class IssueService(AppDbContext db, IValidator<CreateIssue
             IssueId = row.Id, ChangedBy = user, ChangedAt = row.UpdatedAt,
             Action = action, Before = before, After = Snapshot(row)
         });
-        await db.SaveChangesAsync();
+        await SaveAndPublishNotificationsAsync();
     }
 }
