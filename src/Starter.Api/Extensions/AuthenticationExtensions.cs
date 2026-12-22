@@ -20,6 +20,18 @@ public static class AuthenticationExtensions
         services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(options =>
         {
             options.MapInboundClaims = false;
+            options.Events = new JwtBearerEvents
+            {
+                OnMessageReceived = context =>
+                {
+                    // Browsers send WebSocket/SSE tokens in the query string.
+                    if (context.HttpContext.Request.Path == Services.NotificationHub.Path &&
+                        context.Request.Query.TryGetValue("access_token", out var token) &&
+                        !string.IsNullOrEmpty(token))
+                        context.Token = token.ToString();
+                    return Task.CompletedTask;
+                }
+            };
             options.TokenValidationParameters = new()
             {
                 ValidIssuer = settings.Issuer, ValidAudience = settings.Audience, IssuerSigningKey = key,

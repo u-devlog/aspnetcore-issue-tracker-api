@@ -11,6 +11,9 @@ builder.Services.AddDatabase(builder.Configuration);
 builder.Services.AddApplicationServices();
 builder.Services.AddSingleton<Starter.Api.Services.IssueListCache>();
 builder.Services.AddJwtAuthentication(builder.Configuration);
+builder.Services.AddSignalR();
+builder.Services.AddSingleton<Microsoft.AspNetCore.SignalR.IUserIdProvider, Starter.Api.Services.NotificationUserIdProvider>();
+builder.Services.AddSingleton<Starter.Api.Services.NotificationPublisher>();
 builder.Services.AddApiDocumentation();
 
 var app = builder.Build();
@@ -28,6 +31,8 @@ if (app.Environment.IsDevelopment())
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
+app.MapHub<Starter.Api.Services.NotificationHub>(Starter.Api.Services.NotificationHub.Path, options =>
+    options.CloseOnAuthenticationExpiration = true);
 app.Run();
 
 public partial class Program { }
