@@ -41,6 +41,10 @@
 
 검수 요청·승인·반려는 `PATCH /api/v1/issues/{id}/status`의 `status`에 목표 상태를 전달하며, 검수 반려 시 `reason`을 함께 보내세요. 최근 반려 사유는 상세 및 변경 이력에 기록되고 관련 사용자에게 실시간 알림을 보냅니다.
 
+### 업무 캘린더
+
+`GET /api/v1/issues/calendar?from=2028-02-01&to=2028-02-29&page=1`은 조회 가능한 업무를 마감일 기준으로 반환합니다. 시작·종료일은 포함되며 범위는 최대 62일, 페이지당 100건입니다.
+
 ### 칸반 보드
 
 각 열은 `GET /api/v1/issues?status=OPEN&sortBy=updatedAt&sortOrder=desc`에서 상태를 `OPEN`, `IN_PROGRESS`, `IN_REVIEW`, `DONE`으로 바꿔 조회합니다. 다른 열로 옮길 때만 `PATCH /api/v1/issues/{id}/status`로 목표 상태를 보냅니다. 기존 권한, 이력 및 알림 정책을 적용하며 열 안의 수동 순서는 저장하지 않습니다.
