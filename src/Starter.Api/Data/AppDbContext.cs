@@ -12,6 +12,18 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
 
     protected override void OnModelCreating(ModelBuilder model)
     {
+        model.Entity<RecurringTask>(task =>
+        {
+            task.ToTable("RECURRING_TASKS");
+            task.HasOne<User>().WithMany().HasForeignKey(x => x.OwnerId).OnDelete(DeleteBehavior.Restrict);
+            task.HasOne<User>().WithMany().HasForeignKey(x => x.AssigneeId);
+            task.HasOne<Project>().WithMany().HasForeignKey(x => x.ProjectId);
+            task.Property(x => x.Type).HasConversion<string>();
+            task.Property(x => x.Priority).HasConversion<string>();
+            task.Property(x => x.Frequency).HasConversion<string>();
+            task.Property(x => x.UpdatedAt).IsConcurrencyToken();
+            task.HasIndex(x => new { x.Active, x.NextDate }).HasDatabaseName("IX_RECURRING_TASKS_DUE");
+        });
         model.Entity<Project>(project =>
         {
             project.ToTable("PROJECTS");

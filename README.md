@@ -41,6 +41,10 @@
 
 검수 요청·승인·반려는 `PATCH /api/v1/issues/{id}/status`의 `status`에 목표 상태를 전달하며, 검수 반려 시 `reason`을 함께 보내세요. 최근 반려 사유는 상세 및 변경 이력에 기록되고 관련 사용자에게 실시간 알림을 보냅니다.
 
+### 반복 업무
+
+`/api/v1/recurring-tasks`에서 매일·매주·매월 반복 업무를 등록·수정하고 `PATCH /{id}/active`로 중지·재개합니다. 기본 시간대는 Asia/Seoul이며 `RecurringTasks__TimeZone`으로 설정할 수 있습니다. 작업은 20초마다 오늘까지 예정된 이슈를 생성합니다. 생성일이 곧 마감일이며, 월말보다 긴 반복일은 해당 월의 마지막 날에 실행합니다. 서버 재시작 시 누락된 일정을 작은 배치로 보완하고 중지 기간에는 업무를 생성하지 않습니다. 보관된 프로젝트의 일정은 중지됩니다.
+
 ### 프로젝트 관리
 
 `GET/POST /api/v1/projects`로 프로젝트를 조회·등록하고, `PUT /api/v1/projects/{id}`로 수정하며 `PATCH /api/v1/projects/{id}/archive`에 `archived`를 전달해 보관·복구합니다. 생성자 및 관리자가 프로젝트를 관리하고, 연결된 업무를 볼 수 있는 사용자는 프로젝트와 본인 조회 권한 내의 상태별 건수를 확인합니다. 이슈 등록·수정의 `projectId`는 선택 입력이며, 조회에는 `projectId` 필터를 사용할 수 있습니다. 보관된 프로젝트에는 새 업무를 연결할 수 없습니다.
@@ -120,7 +124,7 @@ Docker Compose는 업로드 파일을 `attachments` 볼륨에 저장합니다. A
 
 ## 데이터베이스 스키마
 
-[database/schema.sql](database/schema.sql)은 PostgreSQL 17 기준으로 테이블 9개, 기본키, 외래키, 인덱스 및 Redis 캐시 갱신 트리거를 생성합니다.
+[database/schema.sql](database/schema.sql)은 PostgreSQL 17 기준으로 테이블 10개, 기본키, 외래키, 인덱스 및 Redis 캐시 갱신 트리거를 생성합니다.
 
 직접 DB를 구성하려면 빈 데이터베이스에 접속해 API 실행 전에 SQL 스크립트를 한 번 실행하세요. Docker Compose로 처음 실행하면 API가 스키마를 자동으로 초기화합니다. 스크립트에는 실제 사용자 정보, 업무 데이터 및 연결 정보가 포함되지 않습니다.
 

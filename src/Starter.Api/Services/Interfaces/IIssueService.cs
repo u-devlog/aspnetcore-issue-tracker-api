@@ -11,6 +11,11 @@ public interface IIssueService
     Task<IssueResponse> UpdateAsync(Guid user, Guid id, UpdateIssueRequest input);
     Task<IssueResponse> RestoreAsync(Guid user, Guid id);
     Task<PagedResponse<Entities.IssueHistory>> HistoryAsync(Guid user, Guid id, int page, int pageSize);
+    Task<List<RecurringTaskResponse>> RecurringTasksAsync(Guid user);
+    Task<Guid> CreateRecurringTaskAsync(Guid user, RecurringTaskRequest request);
+    Task UpdateRecurringTaskAsync(Guid user, Guid id, RecurringTaskRequest request);
+    Task ActivateRecurringTaskAsync(Guid user, Guid id, RecurringTaskActivation request);
+    Task<int> GenerateRecurringTasksAsync(DateOnly today, CancellationToken cancellationToken = default);
     Task<List<ProjectResponse>> ProjectsAsync(Guid user);
     Task<Guid> CreateProjectAsync(Guid user, ProjectRequest request);
     Task UpdateProjectAsync(Guid user, Guid id, ProjectRequest request);
