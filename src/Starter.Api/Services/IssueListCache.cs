@@ -35,7 +35,7 @@ public sealed class IssueListCache : IDisposable
         var revision = await db.Database.SqlQueryRaw<Guid>(
             """SELECT revision AS "Value" FROM issue_cache_revision WHERE singleton""").SingleAsync();
         var hash = Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(search)));
-        var key = $"issues:v3:{revision:N}:{user:N}:{hash}";
+        var key = $"issues:v4:{revision:N}:{user:N}:{hash}";
         var store = redis.GetDatabase();
         try
         {

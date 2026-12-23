@@ -13,6 +13,7 @@ public sealed class IssueConfiguration : IEntityTypeConfiguration<Issue>
         builder.Property(x => x.UpdatedAt).IsConcurrencyToken();
         builder.HasOne<User>().WithMany().HasForeignKey(x => x.CreatedBy);
         builder.HasOne<User>().WithMany().HasForeignKey(x => x.AssigneeId);
+        builder.HasOne<Project>().WithMany().HasForeignKey(x => x.ProjectId);
         builder.Property(x => x.Type).HasConversion<string>();
         builder.Property(x => x.Status).HasConversion<string>();
         builder.Property(x => x.ReviewReason).HasMaxLength(500);

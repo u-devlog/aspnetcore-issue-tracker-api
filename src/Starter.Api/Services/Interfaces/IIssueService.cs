@@ -11,7 +11,11 @@ public interface IIssueService
     Task<IssueResponse> UpdateAsync(Guid user, Guid id, UpdateIssueRequest input);
     Task<IssueResponse> RestoreAsync(Guid user, Guid id);
     Task<PagedResponse<Entities.IssueHistory>> HistoryAsync(Guid user, Guid id, int page, int pageSize);
-    Task<PagedResponse<IssueResponse>> CalendarAsync(Guid user, DateOnly from, DateOnly to, int page);
+    Task<List<ProjectResponse>> ProjectsAsync(Guid user);
+    Task<Guid> CreateProjectAsync(Guid user, ProjectRequest request);
+    Task UpdateProjectAsync(Guid user, Guid id, ProjectRequest request);
+    Task ArchiveProjectAsync(Guid user, Guid id, ArchiveProjectRequest request);
+    Task<PagedResponse<IssueResponse>> CalendarAsync(Guid user, DateOnly from, DateOnly to, int page, Guid? projectId = null);
     Task<DashboardResponse> DashboardAsync(Guid user, DateOnly today, int overduePage, int upcomingPage);
     Task<NotificationPage> NotificationsAsync(Guid user, int page);
     Task ReadNotificationAsync(Guid user, Guid id);
