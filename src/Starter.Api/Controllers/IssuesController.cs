@@ -18,6 +18,13 @@ public sealed class IssuesController(IIssueService service) : AuthenticatedContr
             from ?? throw new FluentValidation.ValidationException("Start date is required."),
             to ?? throw new FluentValidation.ValidationException("End date is required."), page, projectId));
 
+    [HttpGet("report")]
+    public async Task<ApiResponse<WorkReportResponse>> Report(DateOnly? from, DateOnly? to,
+        Guid? projectId = null, Guid? assigneeId = null) =>
+        new(await service.ReportAsync(UserId,
+            from ?? throw new FluentValidation.ValidationException("Start date is required."),
+            to ?? throw new FluentValidation.ValidationException("End date is required."), projectId, assigneeId));
+
     [HttpGet("dashboard")]
     public async Task<ApiResponse<DashboardResponse>> Dashboard(
         DateOnly? today = null, int overduePage = 1, int upcomingPage = 1) =>
