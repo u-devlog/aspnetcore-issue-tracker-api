@@ -30,7 +30,10 @@ public class DashboardTests(ApiFactory factory)
         await Add("2028-03-03");
         await Add("2028-03-04");
         await Add(null);
-        await Add("2028-02-27", "DONE");
+        var completed = await Add("2028-02-27", "IN_PROGRESS");
+        var statusUrl = path + "/" + completed.GetProperty("id").GetGuid() + "/status";
+        await ReadDataAsync(await owner.PatchAsJsonAsync(statusUrl, new { status = "IN_REVIEW" }));
+        await ReadDataAsync(await owner.PatchAsJsonAsync(statusUrl, new { status = "DONE" }));
         var deleted = await Add("2028-02-28");
         await ReadDataAsync(await owner.DeleteAsync(path + "/" + deleted.GetProperty("id").GetGuid()));
         var stats = await Stats(owner);

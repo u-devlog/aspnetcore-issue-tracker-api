@@ -29,7 +29,7 @@ public class HistoryApiTests(ApiFactory factory)
         var url = path + "/" + issue.GetProperty("id").GetString();
         var history = url + "/history";
         var restore = url + "/restore";
-        await ReadDataAsync(await owner.PutAsJsonAsync(url, body with { status = "DONE" }));
+        await ReadDataAsync(await owner.PutAsJsonAsync(url, body with { status = "IN_PROGRESS" }));
         Assert.Equal(HttpStatusCode.NotFound, (await reader.GetAsync(history)).StatusCode);
         await ReadDataAsync(await owner.DeleteAsync(url));
         Assert.Equal(HttpStatusCode.NotFound, (await owner.GetAsync(url)).StatusCode);
@@ -50,7 +50,7 @@ public class HistoryApiTests(ApiFactory factory)
         await ReadDataAsync(await admin.GetAsync(history));
         var restored = await ReadDataAsync(await admin.PostAsync(restore, null));
         Assert.Equal(0, (await ReadDataAsync(await owner.GetAsync(trash))).GetProperty("total").GetInt32());
-        Assert.Equal("DONE", restored.GetProperty("status").GetString());
+        Assert.Equal("IN_PROGRESS", restored.GetProperty("status").GetString());
         await ReadDataAsync(await reader.GetAsync(url));
 
         var first = await ReadDataAsync(await owner.GetAsync(history + "?pageSize=2"));
@@ -67,7 +67,7 @@ public class HistoryApiTests(ApiFactory factory)
         items = second.GetProperty("items");
         Assert.Equal("UPDATE", items[0].GetProperty("action").GetString());
         Assert.Equal("OPEN", items[0].GetProperty("before").GetProperty("status").GetString());
-        Assert.Equal("DONE", items[0].GetProperty("after").GetProperty("status").GetString());
+        Assert.Equal("IN_PROGRESS", items[0].GetProperty("after").GetProperty("status").GetString());
         Assert.Equal("CREATE", items[1].GetProperty("action").GetString());
         await ReadDataAsync(await owner.DeleteAsync(url));
         await ReadDataAsync(await owner.PostAsync(restore, null));

@@ -54,7 +54,7 @@ public class SignalRNotificationTests(ApiFactory factory)
         Assert.False(ownerEvents.Reader.TryRead(out _));
 
         var path = "/api/v1/issues/" + issue.GetProperty("id").GetGuid();
-        await ReadDataAsync(await worker.PatchAsJsonAsync(path + "/status", new { status = "DONE" }));
+        await ReadDataAsync(await worker.PatchAsJsonAsync(path + "/status", new { status = "IN_PROGRESS" }));
         await WaitForEvent(ownerEvents);
         await ReadDataAsync(await worker.PostAsJsonAsync(path + "/comments", new { body = "Done" }));
         await WaitForEvent(ownerEvents);

@@ -36,8 +36,8 @@ public class IssueApiTests(ApiFactory factory)
         Assert.Equal(HttpStatusCode.BadRequest, (await client.GetAsync(path + "?page=0")).StatusCode);
         Assert.Equal(0, (await ReadDataAsync(await other.GetAsync(path))).GetProperty("total").GetInt32());
         Assert.Equal(HttpStatusCode.NotFound, (await other.GetAsync(url)).StatusCode);
-        var changed = await ReadDataAsync(await client.PutAsJsonAsync(url, body with { status = "DONE" }));
-        Assert.Equal("DONE", changed.GetProperty("status").GetString());
+        var changed = await ReadDataAsync(await client.PutAsJsonAsync(url, body with { status = "IN_PROGRESS" }));
+        Assert.Equal("IN_PROGRESS", changed.GetProperty("status").GetString());
         await ReadDataAsync(await client.DeleteAsync(url));
         Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync(url)).StatusCode);
     }

@@ -44,6 +44,7 @@ public class KanbanTests(ApiFactory factory)
         var alerts = await ReadDataAsync(await owner.GetAsync("/api/v1/notifications"));
         Assert.Equal(1, alerts.GetProperty("unreadCount").GetInt32());
         Assert.Equal("STATUS", alerts.GetProperty("items")[0].GetProperty("kind").GetString());
+        await ReadDataAsync(await worker.PatchAsJsonAsync(change, new { status = "IN_REVIEW" }));
         await ReadDataAsync(await owner.PatchAsJsonAsync(change, new { status = "DONE" }));
         Assert.Equal(id, (await Column(worker, "DONE"))[0].GetProperty("id").GetGuid());
         await factory.GrantAdminAsync(await Me(other));

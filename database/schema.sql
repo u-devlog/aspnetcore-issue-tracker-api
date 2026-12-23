@@ -20,7 +20,8 @@ CREATE TABLE public."ISSUES" (
     "CREATED_AT" timestamp with time zone NOT NULL,
     "DELETED_AT" timestamp with time zone,
     "UPDATED_AT" timestamp with time zone NOT NULL,
-    "DUE_DATE" date
+    "DUE_DATE" date,
+    "REVIEW_REASON" varchar(500)
 );
 CREATE TABLE public."ISSUE_COMMENTS" (
     "ID" uuid NOT NULL,

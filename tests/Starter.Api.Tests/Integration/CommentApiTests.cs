@@ -24,12 +24,12 @@ public class CommentApiTests(ApiFactory factory)
         var created = await ReadDataAsync(await owner.PostAsJsonAsync("/api/v1/issues", issue));
         var path = "/api/v1/issues/" + created.GetProperty("id").GetGuid();
         var comments = path + "/comments";
-        var status = new { status = "DONE" };
+        var status = new { status = "IN_PROGRESS" };
         Assert.Equal(HttpStatusCode.NotFound, (await worker.PutAsJsonAsync(path, issue)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await other.PatchAsJsonAsync(path + "/status", status)).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await worker.PatchAsJsonAsync(path + "/status", issue)).StatusCode);
         await ReadDataAsync(await worker.PatchAsJsonAsync(path + "/status", status));
-        Assert.Equal("DONE", (await ReadDataAsync(await owner.GetAsync(path))).GetProperty("status").GetString());
+        Assert.Equal("IN_PROGRESS", (await ReadDataAsync(await owner.GetAsync(path))).GetProperty("status").GetString());
         var input = new { body = "Working" };
         Assert.Equal(HttpStatusCode.NotFound, (await other.GetAsync(comments)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await other.PostAsJsonAsync(comments, input)).StatusCode);
