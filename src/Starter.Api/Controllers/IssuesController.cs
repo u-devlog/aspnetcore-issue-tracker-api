@@ -12,6 +12,12 @@ public sealed class IssuesController(IIssueService service) : AuthenticatedContr
     public async Task<ApiResponse<PagedResponse<IssueResponse>>> List([FromQuery] IssueQueryRequest query) =>
         new(await service.ListAsync(UserId, query));
 
+    [HttpGet("calendar")]
+    public async Task<ApiResponse<PagedResponse<IssueResponse>>> Calendar(DateOnly? from, DateOnly? to, int page = 1) =>
+        new(await service.CalendarAsync(UserId,
+            from ?? throw new FluentValidation.ValidationException("Start date is required."),
+            to ?? throw new FluentValidation.ValidationException("End date is required."), page));
+
     [HttpGet("dashboard")]
     public async Task<ApiResponse<DashboardResponse>> Dashboard(
         DateOnly? today = null, int overduePage = 1, int upcomingPage = 1) =>
