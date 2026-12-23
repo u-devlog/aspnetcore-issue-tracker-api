@@ -12,6 +12,13 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
 
     protected override void OnModelCreating(ModelBuilder model)
     {
+        model.Entity<Project>(project =>
+        {
+            project.ToTable("PROJECTS");
+            project.HasOne<User>().WithMany().HasForeignKey(x => x.OwnerId).OnDelete(DeleteBehavior.Restrict);
+            project.Property(x => x.Name).HasMaxLength(100);
+            project.Property(x => x.Description).HasMaxLength(1000);
+        });
         model.Entity<IssueAttachment>(attachment =>
         {
             attachment.ToTable("ISSUE_ATTACHMENTS");

@@ -35,8 +35,12 @@ public sealed partial class IssueService(AppDbContext db, IValidator<CreateIssue
         var admin = await db.Users.AnyAsync(u => u.Id == viewer && u.Role == UserRole.ADMIN);
         var labels = await db.Users.AsNoTracking().Where(u => ids.Contains(u.Id))
             .ToDictionaryAsync(u => u.Id, u => DTOs.Users.AssigneeResponse.From(u, viewer, admin));
+        var projectIds = rows.Where(x => x.ProjectId.HasValue).Select(x => x.ProjectId!.Value).Distinct().ToArray();
+        var names = await db.Set<Project>().Where(p => projectIds.Contains(p.Id))
+            .ToDictionaryAsync(p => p.Id, p => p.Name);
         return rows.Select(row => IssueResponse.From(row) with
         {
+            ProjectName = row.ProjectId is Guid projectId ? names.GetValueOrDefault(projectId) : null,
             Requester = labels.GetValueOrDefault(row.CreatedBy),
             Assignee = row.AssigneeId is Guid id ? labels.GetValueOrDefault(id) : null
         }).ToList();
@@ -62,6 +66,7 @@ public sealed partial class IssueService(AppDbContext db, IValidator<CreateIssue
             ? Manageable(user).IgnoreQueryFilters().Where(x => x.DeletedAt != null)
             : Accessible(user);
         query = query.AsNoTracking();
+        if (search.ProjectId.HasValue) query = query.Where(x => x.ProjectId == search.ProjectId);
         if (search.AssignedToMe) query = query.Where(x => x.AssigneeId == user);
         if (search.Status != null) query = query.Where(x => x.Status == search.Status);
         if (search.Type != null) query = query.Where(x => x.Type == search.Type);
@@ -94,6 +99,7 @@ public sealed partial class IssueService(AppDbContext db, IValidator<CreateIssue
     {
         create.ValidateAndThrow(input);
         await ValidateAssignee(input.AssigneeId);
+        await ValidateProjectAsync(user, input.ProjectId);
         var row = new Issue { CreatedBy = user };
         row.Title = input.Title.Trim();
         row.Description = input.Description;
@@ -101,6 +107,7 @@ public sealed partial class IssueService(AppDbContext db, IValidator<CreateIssue
         row.Status = input.Status;
         row.Priority = input.Priority;
         row.AssigneeId = input.AssigneeId;
+        row.ProjectId = input.ProjectId;
         row.DueDate = input.DueDate;
         row.UpdatedAt = DateTime.UtcNow;
         db.Issues.Add(row);
@@ -113,6 +120,7 @@ public sealed partial class IssueService(AppDbContext db, IValidator<CreateIssue
         update.ValidateAndThrow(input);
         await ValidateAssignee(input.AssigneeId);
         var row = await Editable(user, id);
+        if (input.ProjectId != row.ProjectId) await ValidateProjectAsync(user, input.ProjectId);
         if (row.Status != input.Status && (row.Status == IssueStatus.IN_REVIEW || input.Status == IssueStatus.IN_REVIEW))
             throw new ValidationException("Use the status endpoint for review transitions.");
         if (row.Status == IssueStatus.IN_REVIEW && input.AssigneeId != row.AssigneeId)
@@ -125,6 +133,7 @@ public sealed partial class IssueService(AppDbContext db, IValidator<CreateIssue
         row.Status = input.Status;
         row.Priority = input.Priority;
         row.AssigneeId = input.AssigneeId;
+        row.ProjectId = input.ProjectId;
         row.DueDate = input.DueDate;
         row.UpdatedAt = DateTime.UtcNow;
         await SaveWithHistory(row, user, action, before);
@@ -173,7 +182,7 @@ public sealed partial class IssueService(AppDbContext db, IValidator<CreateIssue
 
     private static JsonElement Snapshot(Issue row) => JsonSerializer.SerializeToElement(new
     {
-        row.Title, row.Description, row.AssigneeId, row.DueDate, row.DeletedAt, row.ReviewReason,
+        row.Title, row.Description, row.AssigneeId, row.DueDate, row.DeletedAt, row.ReviewReason, row.ProjectId,
         type = row.Type.ToString(), status = row.Status.ToString(), priority = row.Priority.ToString()
     }, JsonSerializerOptions.Web);
 
