@@ -113,7 +113,12 @@ public sealed partial class IssueService(AppDbContext db, IValidator<CreateIssue
         update.ValidateAndThrow(input);
         await ValidateAssignee(input.AssigneeId);
         var row = await Editable(user, id);
+        if (row.Status != input.Status && (row.Status == IssueStatus.IN_REVIEW || input.Status == IssueStatus.IN_REVIEW))
+            throw new ValidationException("Use the status endpoint for review transitions.");
+        if (row.Status == IssueStatus.IN_REVIEW && input.AssigneeId != row.AssigneeId)
+            throw new ValidationException("Reject the review before changing the assignee.");
         var before = Snapshot(row);
+        var action = await ApplyStatusChangeAsync(row, user, input.Status);
         row.Title = input.Title.Trim();
         row.Description = input.Description;
         row.Type = input.Type;
@@ -122,7 +127,7 @@ public sealed partial class IssueService(AppDbContext db, IValidator<CreateIssue
         row.AssigneeId = input.AssigneeId;
         row.DueDate = input.DueDate;
         row.UpdatedAt = DateTime.UtcNow;
-        await SaveWithHistory(row, user, "UPDATE", before);
+        await SaveWithHistory(row, user, action, before);
         return (await ResponsesAsync(user, [row]))[0];
     }
 
@@ -168,7 +173,7 @@ public sealed partial class IssueService(AppDbContext db, IValidator<CreateIssue
 
     private static JsonElement Snapshot(Issue row) => JsonSerializer.SerializeToElement(new
     {
-        row.Title, row.Description, row.AssigneeId, row.DueDate, row.DeletedAt,
+        row.Title, row.Description, row.AssigneeId, row.DueDate, row.DeletedAt, row.ReviewReason,
         type = row.Type.ToString(), status = row.Status.ToString(), priority = row.Priority.ToString()
     }, JsonSerializerOptions.Web);
 
@@ -179,7 +184,15 @@ public sealed partial class IssueService(AppDbContext db, IValidator<CreateIssue
             (action == "CREATE" || entry.Property(x => x.AssigneeId).OriginalValue != recipient))
             Notify(row.Id, user, "ASSIGNED", recipient);
         if (entry.Property(x => x.Status).OriginalValue != row.Status)
-            Notify(row.Id, user, "STATUS", row.CreatedBy);
+        {
+            switch (action)
+            {
+                case "REVIEW_REQUEST": Notify(row.Id, user, "REVIEW_REQUEST", row.CreatedBy); break;
+                case "APPROVE": Notify(row.Id, user, "APPROVED", row.CreatedBy, row.AssigneeId); break;
+                case "REJECT": Notify(row.Id, user, "REJECTED", row.CreatedBy, row.AssigneeId); break;
+                default: Notify(row.Id, user, "STATUS", row.CreatedBy); break;
+            }
+        }
 
         db.History.Add(new IssueHistory
         {

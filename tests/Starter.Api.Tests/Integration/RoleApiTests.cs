@@ -36,7 +36,7 @@ public class RoleApiTests(ApiFactory factory)
         var page = await ReadDataAsync(await member.GetAsync(issues + "?keyword=" + body.title));
         Assert.Equal(1, page.GetProperty("total").GetInt32());
         await ReadDataAsync(await member.GetAsync(url));
-        await ReadDataAsync(await member.PutAsJsonAsync(url, body with { status = "DONE" }));
+        await ReadDataAsync(await member.PutAsJsonAsync(url, body with { status = "IN_PROGRESS" }));
         Assert.Equal(HttpStatusCode.BadRequest, (await member.PutAsJsonAsync(roleUrl, new { role = "USER" })).StatusCode);
 
         var filtered = issues + "?keyword=" + body.title;

@@ -35,7 +35,7 @@ public sealed partial class IssueService
         var active = visible.Where(x => x.Status != IssueStatus.DONE);
         var through = today.AddDays(3);
         return new(total, counts.GetValueOrDefault(IssueStatus.OPEN),
-            counts.GetValueOrDefault(IssueStatus.IN_PROGRESS), done,
+            counts.GetValueOrDefault(IssueStatus.IN_PROGRESS), counts.GetValueOrDefault(IssueStatus.IN_REVIEW), done,
             total == 0 ? 0 : Math.Round(100m * done / total, 1),
             await Deadlines(active.Where(x => x.DueDate < today), overduePage),
             await Deadlines(active.Where(x => x.DueDate >= today && x.DueDate <= through), upcomingPage));

@@ -18,9 +18,10 @@ public sealed partial class IssueService
             throw new ValidationException("Invalid status");
         if (row.Status == status) return;
         var before = Snapshot(row);
+        var action = await ApplyStatusChangeAsync(row, user, status, request.Reason);
         row.Status = status;
         row.UpdatedAt = DateTime.UtcNow;
-        await SaveWithHistory(row, user, "UPDATE", before);
+        await SaveWithHistory(row, user, action, before);
     }
 
     private static string Body(CommentRequest request)

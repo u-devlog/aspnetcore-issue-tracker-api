@@ -35,9 +35,15 @@
 
 마감일 `dueDate`는 `YYYY-MM-DD` 형식입니다. 이슈 전체 수정 시 null로 보내거나 생략하면 해제됩니다. 목록은 `sortBy=dueDate&sortOrder=asc` 또는 `desc`로 정렬하며 미지정 항목은 항상 마지막에 표시합니다.
 
+### 완료 승인
+
+업무 상태는 대기 → 진행 중 → 검수 대기(`IN_REVIEW`) → 완료 순서로 변경합니다. 담당자 또는 관리자가 검수를 요청하고, 미지정 업무는 요청자도 검수를 요청할 수 있습니다. 업무요청자 또는 관리자는 검수를 승인하거나 사유(최대 500자)를 입력해 진행 중으로 반려합니다. 기존 완료 업무는 유지되며 요청자·관리자는 재개할 수 있습니다.
+
+검수 요청·승인·반려는 `PATCH /api/v1/issues/{id}/status`의 `status`에 목표 상태를 전달하며, 검수 반려 시 `reason`을 함께 보내세요. 최근 반려 사유는 상세 및 변경 이력에 기록되고 관련 사용자에게 실시간 알림을 보냅니다.
+
 ### 칸반 보드
 
-각 열은 `GET /api/v1/issues?status=OPEN&sortBy=updatedAt&sortOrder=desc`에서 상태를 `OPEN`, `IN_PROGRESS`, `DONE`으로 바꿔 조회합니다. 다른 열로 옮길 때만 `PATCH /api/v1/issues/{id}/status`로 목표 상태를 보냅니다. 기존 권한, 이력 및 알림 정책을 적용하며 열 안의 수동 순서는 저장하지 않습니다.
+각 열은 `GET /api/v1/issues?status=OPEN&sortBy=updatedAt&sortOrder=desc`에서 상태를 `OPEN`, `IN_PROGRESS`, `IN_REVIEW`, `DONE`으로 바꿔 조회합니다. 다른 열로 옮길 때만 `PATCH /api/v1/issues/{id}/status`로 목표 상태를 보냅니다. 기존 권한, 이력 및 알림 정책을 적용하며 열 안의 수동 순서는 저장하지 않습니다.
 
 ### 업무별 역할과 사용자 권한
 

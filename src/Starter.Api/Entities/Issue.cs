@@ -11,6 +11,7 @@ public sealed class Issue
     public string? Description { get; set; }
     public IssueType Type { get; set; }
     public IssueStatus Status { get; set; }
+    public string? ReviewReason { get; set; }
     public IssuePriority Priority { get; set; }
     public DateOnly? DueDate { get; set; }
     public DateTime CreatedAt { get; init; } = DateTime.UtcNow;
