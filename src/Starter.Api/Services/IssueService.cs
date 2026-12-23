@@ -13,7 +13,7 @@ namespace Starter.Api.Services;
 
 public sealed partial class IssueService(AppDbContext db, IValidator<CreateIssueRequest> create,
     IValidator<UpdateIssueRequest> update, IValidator<IssueQueryRequest> queryRules,
-    IssueListCache? cache = null, AttachmentStorage? attachments = null, NotificationPublisher? notificationPublisher = null) : IIssueService
+    IssueListCache? cache = null, AttachmentStorage? attachments = null, NotificationPublisher? notificationPublisher = null, RecurringClock? recurringClock = null) : IIssueService
 {
     // Requesters and admins manage issues. Assignees can also view, comment and change status.
     private IQueryable<Issue> Manageable(Guid user) => Accessible(user, managementOnly: true);
@@ -182,11 +182,17 @@ public sealed partial class IssueService(AppDbContext db, IValidator<CreateIssue
 
     private static JsonElement Snapshot(Issue row) => JsonSerializer.SerializeToElement(new
     {
-        row.Title, row.Description, row.AssigneeId, row.DueDate, row.DeletedAt, row.ReviewReason, row.ProjectId,
+        row.Title, row.Description, row.AssigneeId, row.DueDate, row.DeletedAt, row.ReviewReason, row.ProjectId, row.RecurringTaskId, row.OccurrenceDate,
         type = row.Type.ToString(), status = row.Status.ToString(), priority = row.Priority.ToString()
     }, JsonSerializerOptions.Web);
 
     private async Task SaveWithHistory(Issue row, Guid user, string action, JsonElement? before)
+    {
+        TrackHistory(row, user, action, before);
+        await SaveAndPublishNotificationsAsync();
+    }
+
+    private void TrackHistory(Issue row, Guid user, string action, JsonElement? before)
     {
         var entry = db.Entry(row);
         if (row.AssigneeId is Guid recipient &&
@@ -208,6 +214,5 @@ public sealed partial class IssueService(AppDbContext db, IValidator<CreateIssue
             IssueId = row.Id, ChangedBy = user, ChangedAt = row.UpdatedAt,
             Action = action, Before = before, After = Snapshot(row)
         });
-        await SaveAndPublishNotificationsAsync();
     }
 }

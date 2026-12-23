@@ -29,6 +29,13 @@ public class ApiFactory : IAsyncLifetime
             options.AccessTokenProvider = () => Task.FromResult(client.DefaultRequestHeaders.Authorization?.Parameter);
         }).Build();
 
+    public async Task<int> GenerateRecurringAsync(DateOnly today)
+    {
+        await using var scope = factory.Services.CreateAsyncScope();
+        return await scope.ServiceProvider.GetRequiredService<Starter.Api.Services.Interfaces.IIssueService>()
+            .GenerateRecurringTasksAsync(today);
+    }
+
     public async Task GrantAdminAsync(Guid id)
     {
         using var scope = factory.Services.CreateScope();
@@ -64,6 +71,7 @@ public class ApiFactory : IAsyncLifetime
             b.UseSetting("ConnectionStrings:Redis", Environment.GetEnvironmentVariable("STARTER_TEST_REDIS") ?? "")
              .UseSetting("ConnectionStrings:Db", connection)
              .UseSetting("Attachments:Directory", attachmentDirectory)
+             .UseSetting("RecurringTasks:Enabled", "false")
              .UseSetting("Jwt:Key", Convert.ToBase64String(RandomNumberGenerator.GetBytes(32))));
     }
 

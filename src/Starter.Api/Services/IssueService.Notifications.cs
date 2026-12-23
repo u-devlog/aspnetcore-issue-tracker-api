@@ -17,12 +17,17 @@ public sealed partial class IssueService
 
     private async Task SaveAndPublishNotificationsAsync()
     {
+        var recipients = await SaveNotificationChangesAsync();
+        if (notificationPublisher != null) await notificationPublisher.PublishAsync(recipients);
+    }
+
+    private async Task<Guid[]> SaveNotificationChangesAsync(CancellationToken cancellationToken = default)
+    {
         var recipients = db.ChangeTracker.Entries<Notification>()
             .Where(entry => entry.State == EntityState.Added)
             .Select(entry => entry.Entity.RecipientId).Distinct().ToArray();
-        await db.SaveChangesAsync();
-        if (notificationPublisher != null)
-            await notificationPublisher.PublishAsync(recipients);
+        await db.SaveChangesAsync(cancellationToken);
+        return recipients;
     }
 
     private IQueryable<Notification> Inbox(Guid user)

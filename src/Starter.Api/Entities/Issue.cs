@@ -8,6 +8,8 @@ public sealed class Issue
     public Guid CreatedBy { get; init; }
     public Guid? AssigneeId { get; set; }
     public Guid? ProjectId { get; set; }
+    public Guid? RecurringTaskId { get; init; }
+    public DateOnly? OccurrenceDate { get; init; }
     public string Title { get; set; } = "";
     public string? Description { get; set; }
     public IssueType Type { get; set; }

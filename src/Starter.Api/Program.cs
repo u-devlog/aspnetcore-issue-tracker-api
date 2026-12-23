@@ -14,6 +14,8 @@ builder.Services.AddJwtAuthentication(builder.Configuration);
 builder.Services.AddSignalR();
 builder.Services.AddSingleton<Microsoft.AspNetCore.SignalR.IUserIdProvider, Starter.Api.Services.NotificationUserIdProvider>();
 builder.Services.AddSingleton<Starter.Api.Services.NotificationPublisher>();
+builder.Services.AddSingleton<Starter.Api.Services.RecurringClock>();
+builder.Services.AddHostedService<Starter.Api.Services.RecurringWorker>();
 builder.Services.AddApiDocumentation();
 
 var app = builder.Build();
