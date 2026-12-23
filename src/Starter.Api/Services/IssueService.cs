@@ -60,7 +60,7 @@ public sealed partial class IssueService(AppDbContext db, IValidator<CreateIssue
         return await cache.GetAsync(db, user, search, () => LoadAsync(user, search));
     }
 
-    private async Task<PagedResponse<IssueResponse>> LoadAsync(Guid user, IssueQueryRequest search)
+    private IOrderedQueryable<Issue> OrderedIssues(Guid user, IssueQueryRequest search)
     {
         var query = search.DeletedOnly
             ? Manageable(user).IgnoreQueryFilters().Where(x => x.DeletedAt != null)
@@ -77,7 +77,6 @@ public sealed partial class IssueService(AppDbContext db, IValidator<CreateIssue
             query = query.Where(x => x.Title.ToLower().Contains(term)
                 || (x.Description != null && x.Description.ToLower().Contains(term)));
         }
-        var total = await query.CountAsync();
         IOrderedQueryable<Issue> Sort<T>(System.Linq.Expressions.Expression<Func<Issue,T>> field) =>
             search.SortOrder == "asc" ? query.OrderBy(field) : query.OrderByDescending(field);
         var sorted = search.SortBy switch
@@ -90,7 +89,14 @@ public sealed partial class IssueService(AppDbContext db, IValidator<CreateIssue
             "priority" => Sort(x => x.Priority == IssuePriority.HIGH ? 2 : x.Priority == IssuePriority.MEDIUM ? 1 : 0),
             _ => Sort(x => x.CreatedAt)
         };
-        var items = await sorted.ThenBy(x => x.Id)
+        return sorted.ThenBy(x => x.Id);
+    }
+
+    private async Task<PagedResponse<IssueResponse>> LoadAsync(Guid user, IssueQueryRequest search)
+    {
+        var query = OrderedIssues(user, search);
+        var total = await query.CountAsync();
+        var items = await query
             .Skip((search.Page - 1) * search.PageSize).Take(search.PageSize).ToListAsync();
         return new(total, search.Page, search.PageSize, await ResponsesAsync(user, items));
     }
