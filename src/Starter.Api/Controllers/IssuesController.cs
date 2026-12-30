@@ -12,6 +12,25 @@ public sealed class IssuesController(IIssueService service) : AuthenticatedContr
     public async Task<ApiResponse<PagedResponse<IssueResponse>>> List([FromQuery] IssueQueryRequest query) =>
         new(await service.ListAsync(UserId, query));
 
+    [HttpGet("export")]
+    public async Task<IActionResult> Export([FromQuery] IssueQueryRequest query)
+    {
+        var data = await service.ExportIssuesAsync(UserId, query);
+        Response.Headers.CacheControl = "no-store";
+        return File(data, Services.ExcelExports.ContentType, $"issues-{DateTime.UtcNow.AddHours(9):yyyy-MM-dd}.xlsx");
+    }
+
+    [HttpGet("report/export")]
+    public async Task<IActionResult> ExportReport(DateOnly? from, DateOnly? to,
+        Guid? projectId = null, Guid? assigneeId = null)
+    {
+        var data = await service.ExportReportAsync(UserId,
+            from ?? throw new FluentValidation.ValidationException("Start date is required."),
+            to ?? throw new FluentValidation.ValidationException("End date is required."), projectId, assigneeId);
+        Response.Headers.CacheControl = "no-store";
+        return File(data, Services.ExcelExports.ContentType, $"work-report-{from:yyyy-MM-dd}-{to:yyyy-MM-dd}.xlsx");
+    }
+
     [HttpGet("calendar")]
     public async Task<ApiResponse<PagedResponse<IssueResponse>>> Calendar(DateOnly? from, DateOnly? to, int page = 1, Guid? projectId = null) =>
         new(await service.CalendarAsync(UserId,

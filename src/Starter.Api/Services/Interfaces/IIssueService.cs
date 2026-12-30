@@ -21,6 +21,8 @@ public interface IIssueService
     Task UpdateProjectAsync(Guid user, Guid id, ProjectRequest request);
     Task ArchiveProjectAsync(Guid user, Guid id, ArchiveProjectRequest request);
     Task<PagedResponse<IssueResponse>> CalendarAsync(Guid user, DateOnly from, DateOnly to, int page, Guid? projectId = null);
+    Task<byte[]> ExportIssuesAsync(Guid user, IssueQueryRequest search);
+    Task<byte[]> ExportReportAsync(Guid user, DateOnly from, DateOnly to, Guid? projectId, Guid? assigneeId);
     Task<WorkReportResponse> ReportAsync(Guid user, DateOnly from, DateOnly to, Guid? projectId, Guid? assigneeId);
     Task<DashboardResponse> DashboardAsync(Guid user, DateOnly today, int overduePage, int upcomingPage);
     Task<NotificationPage> NotificationsAsync(Guid user, int page);
