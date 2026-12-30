@@ -32,7 +32,7 @@ public sealed partial class IssueService
 
     private IQueryable<Notification> Inbox(Guid user)
     {
-        var issues = Accessible(user);
+        var issues = db.AccessibleIssues(user);
         return db.Set<Notification>().Where(n => n.RecipientId == user &&
             issues.Any(i => i.Id == n.IssueId));
     }

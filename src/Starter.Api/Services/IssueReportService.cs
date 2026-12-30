@@ -1,12 +1,13 @@
 using FluentValidation;
 using Microsoft.EntityFrameworkCore;
+using Starter.Api.Data;
 using Starter.Api.DTOs.Issues;
 using Starter.Api.Entities;
 using Starter.Api.Enums;
 
 namespace Starter.Api.Services;
 
-public sealed partial class IssueService
+public sealed class IssueReportService(AppDbContext db)
 {
     public async Task<WorkReportResponse> ReportAsync(Guid user, DateOnly from, DateOnly to,
         Guid? projectId, Guid? assigneeId)
@@ -19,7 +20,7 @@ public sealed partial class IssueService
         var end = DateTime.SpecifyKind(to.AddDays(1).ToDateTime(TimeOnly.MinValue).AddHours(-9), DateTimeKind.Utc);
         var today = DateOnly.FromDateTime(DateTime.UtcNow.AddHours(9));
 
-        var rows = await Accessible(user).AsNoTracking()
+        var rows = await db.AccessibleIssues(user).AsNoTracking()
             .Where(x => x.CreatedAt >= start && x.CreatedAt < end)
             .GroupBy(x => new { x.ProjectId, x.AssigneeId, x.Status })
             .Select(g => new ReportBucket(g.Key.ProjectId, g.Key.AssigneeId, g.Key.Status,
