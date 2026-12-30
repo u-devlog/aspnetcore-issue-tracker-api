@@ -126,7 +126,9 @@ Docker Compose는 업로드 파일을 `attachments` 볼륨에 저장합니다. A
 
 [database/schema.sql](database/schema.sql)은 PostgreSQL 17 기준으로 테이블 10개, 기본키, 외래키, 인덱스 및 Redis 캐시 갱신 트리거를 생성합니다.
 
-직접 DB를 구성하려면 빈 데이터베이스에 접속해 API 실행 전에 SQL 스크립트를 한 번 실행하세요. Docker Compose로 처음 실행하면 API가 스키마를 자동으로 초기화합니다. 스크립트에는 실제 사용자 정보, 업무 데이터 및 연결 정보가 포함되지 않습니다.
+- **자동 초기화** — 빈 DB에 API가 처음 연결하면 EF Core `EnsureCreatedAsync`와 시작 SQL로 스키마를 구성합니다.
+- **직접 초기화** — API를 실행하기 전에 빈 DB에 `database/schema.sql`을 한 번 실행할 수 있습니다. 스크립트에는 실제 사용자 정보, 업무 데이터 및 연결 정보가 포함되지 않습니다.
+- **기존 DB** — API 시작 시 [DatabaseExtensions.cs](src/Starter.Api/Extensions/DatabaseExtensions.cs)의 SQL이 스키마를 갱신합니다. DB 계정에 스키마 변경 권한이 필요합니다.
 
 ## 실행
 
@@ -243,7 +245,7 @@ flowchart LR
 
 ## 운영 전 고려사항
 
-로컬 개발용 예제입니다. 새 DB는 EnsureCreated로 초기화합니다. 기존 DB에는 시작할 때 누락된 USERS.ROLE, ISSUES.DELETED_AT 컬럼과 ISSUE_HISTORY 테이블 및 인덱스를 추가하므로 스키마 변경 권한이 필요합니다.
+현재 DB 초기화 및 업데이트 절차는 위의 [데이터베이스 스키마](#데이터베이스-스키마) 절을 참고하세요.
 운영 배포 전에는 EF 마이그레이션, HTTPS, 비밀 관리, 로그인 요청 제한을 구성하세요. Swagger는 Development에서만 활성화됩니다.
 .env와 실제 토큰을 Git에 올리지 마세요.
 

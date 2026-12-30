@@ -2,7 +2,7 @@
 
 ## 진행 중
 
-- 현재 진행 중인 백엔드 작업 없음
+- [ ] DB 스키마 변경 방식과 AGENTS.md 지침 정리 ([이슈 #47](https://github.com/u-devlog/aspnetcore-issue-tracker-api/issues/47))
 
 ## 완료
 
