@@ -1,12 +1,14 @@
 using Microsoft.AspNetCore.Mvc;
 using Starter.Api.Common.Responses;
 using Starter.Api.DTOs.Issues;
+using Starter.Api.Services;
 using Starter.Api.Services.Interfaces;
 
 namespace Starter.Api.Controllers;
 
 [Route("api/v1/issues")]
-public sealed class IssuesController(IIssueService service) : AuthenticatedController
+public sealed class IssuesController(IIssueService service, IssueReportService reports, IssueExportService exports)
+    : AuthenticatedController
 {
     [HttpGet]
     public async Task<ApiResponse<PagedResponse<IssueResponse>>> List([FromQuery] IssueQueryRequest query) =>
@@ -15,7 +17,7 @@ public sealed class IssuesController(IIssueService service) : AuthenticatedContr
     [HttpGet("export")]
     public async Task<IActionResult> Export([FromQuery] IssueQueryRequest query)
     {
-        var data = await service.ExportIssuesAsync(UserId, query);
+        var data = await exports.ExportIssuesAsync(UserId, query);
         Response.Headers.CacheControl = "no-store";
         return File(data, Services.ExcelExports.ContentType, $"issues-{DateTime.UtcNow.AddHours(9):yyyy-MM-dd}.xlsx");
     }
@@ -24,7 +26,7 @@ public sealed class IssuesController(IIssueService service) : AuthenticatedContr
     public async Task<IActionResult> ExportReport(DateOnly? from, DateOnly? to,
         Guid? projectId = null, Guid? assigneeId = null)
     {
-        var data = await service.ExportReportAsync(UserId,
+        var data = await exports.ExportReportAsync(UserId,
             from ?? throw new FluentValidation.ValidationException("Start date is required."),
             to ?? throw new FluentValidation.ValidationException("End date is required."), projectId, assigneeId);
         Response.Headers.CacheControl = "no-store";
@@ -40,7 +42,7 @@ public sealed class IssuesController(IIssueService service) : AuthenticatedContr
     [HttpGet("report")]
     public async Task<ApiResponse<WorkReportResponse>> Report(DateOnly? from, DateOnly? to,
         Guid? projectId = null, Guid? assigneeId = null) =>
-        new(await service.ReportAsync(UserId,
+        new(await reports.ReportAsync(UserId,
             from ?? throw new FluentValidation.ValidationException("Start date is required."),
             to ?? throw new FluentValidation.ValidationException("End date is required."), projectId, assigneeId));
 

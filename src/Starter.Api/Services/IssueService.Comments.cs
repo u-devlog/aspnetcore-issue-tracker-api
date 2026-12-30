@@ -12,7 +12,7 @@ public sealed partial class IssueService
 {
     public async Task ChangeStatusAsync(Guid user, Guid id, StatusRequest request)
     {
-        var row = await Accessible(user).SingleOrDefaultAsync(x => x.Id == id)
+        var row = await db.AccessibleIssues(user).SingleOrDefaultAsync(x => x.Id == id)
             ?? throw new NotFoundException();
         if (request.Status is not { } status || !Enum.IsDefined(status))
             throw new ValidationException("Invalid status");
@@ -34,7 +34,7 @@ public sealed partial class IssueService
 
     private IQueryable<IssueComment> Comments(Guid user, Guid id)
     {
-        var visible = Accessible(user).Where(x => x.Id == id);
+        var visible = db.AccessibleIssues(user).Where(x => x.Id == id);
         return db.Set<IssueComment>().Where(c => c.IssueId == id && visible.Any());
     }
 
@@ -42,7 +42,7 @@ public sealed partial class IssueService
     {
         const int size = 20;
         if (page < 1 || page > int.MaxValue / size) throw new ValidationException("Invalid page");
-        if (!await Accessible(user).AnyAsync(x => x.Id == id)) throw new NotFoundException();
+        if (!await db.AccessibleIssues(user).AnyAsync(x => x.Id == id)) throw new NotFoundException();
         var query = Comments(user, id);
         var total = await query.CountAsync();
         var items = await query.OrderByDescending(c => c.CreatedAt).ThenByDescending(c => c.Id)
@@ -54,7 +54,7 @@ public sealed partial class IssueService
 
     public async Task AddCommentAsync(Guid user, Guid id, CommentRequest request)
     {
-        var issue = await Accessible(user).SingleOrDefaultAsync(x => x.Id == id)
+        var issue = await db.AccessibleIssues(user).SingleOrDefaultAsync(x => x.Id == id)
             ?? throw new NotFoundException();
         Notify(id, user, "COMMENT", issue.CreatedBy, issue.AssigneeId);
         db.Add(new IssueComment { IssueId = id, AuthorId = user, Body = Body(request) });

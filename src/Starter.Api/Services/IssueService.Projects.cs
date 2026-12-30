@@ -11,7 +11,7 @@ public sealed partial class IssueService
 {
     private IQueryable<Project> VisibleProjects(Guid user)
     {
-        var visible = Accessible(user);
+        var visible = db.AccessibleIssues(user);
         return db.Set<Project>().Where(p => p.OwnerId == user ||
             db.Users.Any(u => u.Id == user && u.Role == UserRole.ADMIN) ||
             visible.Any(i => i.ProjectId == p.Id));
@@ -31,7 +31,7 @@ public sealed partial class IssueService
         var admin = await db.Users.AnyAsync(u => u.Id == user && u.Role == UserRole.ADMIN);
         var projects = await VisibleProjects(user).AsNoTracking()
             .OrderBy(p => p.ArchivedAt != null).ThenBy(p => p.Name).ThenBy(p => p.Id).ToListAsync();
-        var counts = await Accessible(user).Where(i => i.ProjectId != null)
+        var counts = await db.AccessibleIssues(user).Where(i => i.ProjectId != null)
             .GroupBy(i => new { i.ProjectId, i.Status })
             .Select(g => new { g.Key.ProjectId, g.Key.Status, Count = g.Count() }).ToListAsync();
         var totals = counts.ToDictionary(x => (x.ProjectId!.Value, x.Status), x => x.Count);

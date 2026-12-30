@@ -2,7 +2,8 @@
 
 ## 진행 중
 
-- 현재 진행 중인 백엔드 작업 없음
+- [ ] 리포트·엑셀 내보내기 로직을 전담 서비스로 분리 ([이슈 #50](https://github.com/u-devlog/aspnetcore-issue-tracker-api/issues/50))
+  - 구현 및 백엔드 테스트 34개 통과
 
 ## 완료
 

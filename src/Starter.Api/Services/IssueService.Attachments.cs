@@ -14,7 +14,7 @@ public sealed partial class IssueService
 
     private IQueryable<IssueAttachment> VisibleAttachments(Guid user, Guid id)
     {
-        var visible = Accessible(user).Where(x => x.Id == id);
+        var visible = db.AccessibleIssues(user).Where(x => x.Id == id);
         return db.Set<IssueAttachment>().Where(x => x.IssueId == id && visible.Any());
     }
 
@@ -22,7 +22,7 @@ public sealed partial class IssueService
     {
         const int size = 10;
         if (page < 1 || page > int.MaxValue / size) throw new ValidationException("Invalid page.");
-        if (!await Accessible(user).AnyAsync(x => x.Id == id)) throw new NotFoundException();
+        if (!await db.AccessibleIssues(user).AnyAsync(x => x.Id == id)) throw new NotFoundException();
         var query = VisibleAttachments(user, id);
         var total = await query.CountAsync();
         var rows = await query.OrderByDescending(x => x.CreatedAt).ThenByDescending(x => x.Id)
@@ -34,7 +34,7 @@ public sealed partial class IssueService
 
     public async Task<AttachmentResponse> UploadAttachmentAsync(Guid user, Guid id, IFormFile file)
     {
-        if (!await Accessible(user).AnyAsync(x => x.Id == id)) throw new NotFoundException();
+        if (!await db.AccessibleIssues(user).AnyAsync(x => x.Id == id)) throw new NotFoundException();
         var name = AttachmentStorage.FileName(file.FileName);
         var attachmentId = Guid.NewGuid();
         var contentType = await Files.SaveAsync(attachmentId, file, name);

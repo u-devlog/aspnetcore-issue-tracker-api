@@ -16,7 +16,7 @@ public sealed partial class IssueService
             today > DateOnly.MaxValue.AddDays(-3))
             throw new ValidationException("Invalid dashboard query.");
 
-        var visible = Accessible(user).AsNoTracking();
+        var visible = db.AccessibleIssues(user).AsNoTracking();
         var counts = await visible.GroupBy(x => x.Status)
             .Select(g => new { Status = g.Key, Count = g.Count() })
             .ToDictionaryAsync(x => x.Status, x => x.Count);
@@ -29,7 +29,7 @@ public sealed partial class IssueService
             var count = await query.CountAsync();
             var rows = await query.OrderBy(x => x.DueDate).ThenBy(x => x.Id)
                 .Skip((page - 1) * size).Take(size).ToListAsync();
-            return new(count, page, size, await ResponsesAsync(user, rows));
+            return new(count, page, size, await db.IssueResponsesAsync(user, rows));
         }
 
         var active = visible.Where(x => x.Status != IssueStatus.DONE);

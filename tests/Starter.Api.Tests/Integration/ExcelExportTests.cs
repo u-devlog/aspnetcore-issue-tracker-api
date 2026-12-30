@@ -42,12 +42,16 @@ public class ExcelExportTests(ApiFactory factory)
         var deleted = await Add("export deleted", project, assignee);
         await ReadDataAsync(await owner.DeleteAsync(issues + "/" + deleted));
 
-        var path = issues + "/export?projectId=" + project + "&keyword=export&page=2&pageSize=1&priority=HIGH";
+        var filters = "?projectId=" + project + "&keyword=export&priority=HIGH&sortBy=title&sortOrder=desc";
+        var path = issues + "/export" + filters + "&page=2&pageSize=1";
+        var list = await ReadDataAsync(await owner.GetAsync(issues + filters));
+        var expectedTitles = list.GetProperty("items").EnumerateArray().Select(item => item.GetProperty("title").GetString());
         var sheets = await Workbook(await owner.GetAsync(path));
         Assert.Single(sheets);
         var rows = Rows(sheets[0]);
         Assert.Equal(3, rows.Length);
         Assert.Equal("제목", Value(rows[0][0]));
+        Assert.Equal(expectedTitles, rows.Skip(1).Select(row => Value(row[0])));
         var formulaRow = Assert.Single(rows.Skip(1).Where(r => Value(r[0]) == formulaTitle));
         Assert.Equal("inlineStr", formulaRow[0].Attribute("t")!.Value);
         Assert.Null(formulaRow[0].Element(Ns + "f"));
@@ -59,7 +63,10 @@ public class ExcelExportTests(ApiFactory factory)
         Assert.Single(Rows((await Workbook(await owner.GetAsync(path + "&assignedToMe=true")))[0]));
         Assert.Equal(2, Rows((await Workbook(await owner.GetAsync(path + "&status=DONE")))[0]).Length);
 
-        var reportPath = issues + $"/report/export?from={today:yyyy-MM-dd}&to={today:yyyy-MM-dd}&projectId={project}";
+        var reportFilters = $"?from={today:yyyy-MM-dd}&to={today:yyyy-MM-dd}&projectId={project}";
+        var reportPath = issues + "/report/export" + reportFilters;
+        var reportSummary = (await ReadDataAsync(await owner.GetAsync(issues + "/report" + reportFilters)))
+            .GetProperty("summary");
         var report = await Workbook(await owner.GetAsync(reportPath));
         Assert.Equal(3, report.Length);
         var summary = Rows(report[0])[1];
@@ -67,6 +74,9 @@ public class ExcelExportTests(ApiFactory factory)
         Assert.Equal("1", Value(summary[6]));
         Assert.Equal("1", Value(summary[7]));
         Assert.Equal("50", Value(summary[8]));
+        Assert.Equal(reportSummary.GetProperty("total").GetRawText(), Value(summary[2]));
+        Assert.Equal(reportSummary.GetProperty("done").GetRawText(), Value(summary[6]));
+        Assert.Equal(reportSummary.GetProperty("overdue").GetRawText(), Value(summary[7]));
         Assert.Equal("n", summary[8].Attribute("t")!.Value);
         Assert.Equal("엑셀 프로젝트", Value(Rows(report[1])[1][0]));
         Assert.Equal(3, Rows(report[2]).Length);
